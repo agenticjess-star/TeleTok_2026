@@ -1,0 +1,840 @@
+// TikTok Transcription Web App
+// This application allows users to transcribe TikTok videos by providing a URL.
+// It uses AssemblyAI for transcription and Supabase for data storage.
+
+// Structure:
+// - index.html - Main UI
+// - styles.css - Styling
+// - client.js - Frontend logic
+// - server.js - Backend Node.js server
+// - .env - Environment variables (API keys)
+// - package.json - Dependencies
+
+// ---- index.html ----
+/**
+ * Main HTML file for the TikTok transcription web app
+ */
+`
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Transcriber</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center mt-5">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h1 class="text-center">TikTok Transcriber</h1>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <label for="tiktokUrl" class="form-label">Enter TikTok URL:</label>
+                            <div class="input-group">
+                                <input type="text" id="tiktokUrl" class="form-control" 
+                                       placeholder="https://vm.tiktok.com/..." required>
+                                <button id="transcribeBtn" class="btn btn-primary">Transcribe</button>
+                            </div>
+                            <div class="form-text">Example: https://vm.tiktok.com/ZNdLdh9ec/</div>
+                        </div>
+                        
+                        <div id="loadingIndicator" class="d-none text-center mb-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Transcribing video... This may take a minute.</p>
+                        </div>
+                        
+                        <div id="resultContainer" class="d-none">
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Transcription Result</h5>
+                                    <button id="copyBtn" class="btn btn-sm btn-outline-primary">Copy Text</button>
+                                </div>
+                                <div class="card-body">
+                                    <pre id="transcriptionResult" class="mb-0"></pre>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <button id="newTranscriptionBtn" class="btn btn-outline-secondary">New Transcription</button>
+                                <button id="saveBtn" class="btn btn-success">Save Transcription</button>
+                            </div>
+                        </div>
+                        
+                        <div id="errorContainer" class="d-none alert alert-danger mt-3" role="alert">
+                            <div id="errorMessage"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mt-4" id="historyContainer">
+                    <div class="card-header bg-secondary text-white">
+                        <h2 class="h5 mb-0">Recent Transcriptions</h2>
+                    </div>
+                    <div class="card-body" id="transcriptionHistory">
+                        <p class="text-center text-muted">No recent transcriptions</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+    <script src="client.js"></script>
+</body>
+</html>
+`
+
+// ---- styles.css ----
+/**
+ * CSS styling for the TikTok transcription web app
+ */
+`
+body {
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.card {
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+}
+
+#transcriptionResult {
+    white-space: pre-wrap;
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    font-size: 1rem;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.history-item {
+    border-left: 4px solid #6c757d;
+    padding: 10px 15px;
+    margin-bottom: 15px;
+    background-color: #f8f9fa;
+    border-radius: 0 5px 5px 0;
+    position: relative;
+}
+
+.history-item:hover {
+    background-color: #e9ecef;
+}
+
+.history-item .timestamp {
+    color: #6c757d;
+    font-size: 0.8rem;
+    margin-bottom: 5px;
+}
+
+.history-item .history-actions {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.history-item:hover .history-actions {
+    opacity: 1;
+}
+
+.spinner-border {
+    width: 3rem;
+    height: 3rem;
+}
+`
+
+// ---- client.js ----
+/**
+ * Frontend JavaScript for the TikTok transcription web app
+ */
+`
+// Initialize Supabase client
+const SUPABASE_URL = 'YOUR_SUPABASE_URL'; // Replace with your Supabase URL
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY'; // Replace with your Supabase anon key
+const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// DOM elements
+const transcribeBtn = document.getElementById('transcribeBtn');
+const tiktokUrlInput = document.getElementById('tiktokUrl');
+const loadingIndicator = document.getElementById('loadingIndicator');
+const resultContainer = document.getElementById('resultContainer');
+const transcriptionResult = document.getElementById('transcriptionResult');
+const errorContainer = document.getElementById('errorContainer');
+const errorMessage = document.getElementById('errorMessage');
+const copyBtn = document.getElementById('copyBtn');
+const newTranscriptionBtn = document.getElementById('newTranscriptionBtn');
+const saveBtn = document.getElementById('saveBtn');
+const transcriptionHistory = document.getElementById('transcriptionHistory');
+
+// Event listeners
+document.addEventListener('DOMContentLoaded', () => {
+    loadTranscriptionHistory();
+    
+    transcribeBtn.addEventListener('click', handleTranscription);
+    newTranscriptionBtn.addEventListener('click', resetUI);
+    copyBtn.addEventListener('click', copyTranscriptionToClipboard);
+    saveBtn.addEventListener('click', saveTranscription);
+    tiktokUrlInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            handleTranscription();
+        }
+    });
+});
+
+/**
+ * Handles the transcription process when the user clicks the Transcribe button
+ */
+async function handleTranscription() {
+    const tiktokUrl = tiktokUrlInput.value.trim();
+    
+    if (!tiktokUrl) {
+        showError('Please enter a TikTok URL');
+        return;
+    }
+    
+    if (!isTikTokUrl(tiktokUrl)) {
+        showError('Please enter a valid TikTok URL (e.g., https://vm.tiktok.com/...)');
+        return;
+    }
+    
+    // Show loading state
+    showLoading(true);
+    hideError();
+    
+    try {
+        // Call the server to process the transcription
+        const response = await fetch('/api/transcribe', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ url: tiktokUrl }),
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.error || 'Failed to transcribe video');
+        }
+        
+        // Display the transcription result
+        displayTranscription(data.text, tiktokUrl);
+    } catch (error) {
+        showError(error.message || 'An error occurred during transcription');
+    } finally {
+        showLoading(false);
+    }
+}
+
+/**
+ * Validates if the URL is a TikTok URL
+ */
+function isTikTokUrl(url) {
+    const tiktokRegex = /https?:\/\/(www\.|vm\.)?tiktok\.com\/.+/i;
+    return tiktokRegex.test(url);
+}
+
+/**
+ * Displays the transcription result
+ */
+function displayTranscription(text, url) {
+    transcriptionResult.textContent = text;
+    resultContainer.classList.remove('d-none');
+    
+    // Store the URL and text in the DOM for later saving
+    resultContainer.dataset.url = url;
+    resultContainer.dataset.text = text;
+}
+
+/**
+ * Saves the transcription to Supabase
+ */
+async function saveTranscription() {
+    const url = resultContainer.dataset.url;
+    const text = resultContainer.dataset.text;
+    
+    if (!url || !text) {
+        showError('No transcription data to save');
+        return;
+    }
+    
+    try {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...';
+        
+        const { data, error } = await supabase
+            .from('transcriptions')
+            .insert([
+                { 
+                    tiktok_url: url,
+                    transcription_text: text,
+                    created_at: new Date().toISOString()
+                }
+            ]);
+            
+        if (error) throw error;
+        
+        // Reload history after saving
+        await loadTranscriptionHistory();
+        
+        saveBtn.textContent = 'Saved!';
+        setTimeout(() => {
+            saveBtn.textContent = 'Save Transcription';
+            saveBtn.disabled = false;
+        }, 2000);
+        
+    } catch (error) {
+        showError('Failed to save transcription: ' + error.message);
+        saveBtn.textContent = 'Save Transcription';
+        saveBtn.disabled = false;
+    }
+}
+
+/**
+ * Loads the transcription history from Supabase
+ */
+async function loadTranscriptionHistory() {
+    try {
+        const { data, error } = await supabase
+            .from('transcriptions')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(5);
+            
+        if (error) throw error;
+        
+        if (data && data.length > 0) {
+            transcriptionHistory.innerHTML = '';
+            
+            data.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = 'history-item';
+                
+                const formattedDate = new Date(item.created_at).toLocaleString();
+                const truncatedUrl = item.tiktok_url.length > 40 
+                    ? item.tiktok_url.substring(0, 40) + '...' 
+                    : item.tiktok_url;
+                    
+                historyItem.innerHTML = `
+                    <div class="timestamp">${formattedDate}</div>
+                    <div class="url"><strong>URL:</strong> ${truncatedUrl}</div>
+                    <div class="preview"><strong>Preview:</strong> ${item.transcription_text.substring(0, 100)}${item.transcription_text.length > 100 ? '...' : ''}</div>
+                    <div class="history-actions">
+                        <button class="btn btn-sm btn-outline-primary load-history" data-id="${item.id}">Load</button>
+                    </div>
+                `;
+                
+                transcriptionHistory.appendChild(historyItem);
+                
+                // Add event listener to the load button
+                historyItem.querySelector('.load-history').addEventListener('click', () => {
+                    displayTranscription(item.transcription_text, item.tiktok_url);
+                    resultContainer.classList.remove('d-none');
+                    tiktokUrlInput.value = item.tiktok_url;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+        } else {
+            transcriptionHistory.innerHTML = '<p class="text-center text-muted">No recent transcriptions</p>';
+        }
+    } catch (error) {
+        console.error('Failed to load history:', error);
+        transcriptionHistory.innerHTML = '<p class="text-center text-danger">Failed to load history</p>';
+    }
+}
+
+/**
+ * Copies the transcription text to clipboard
+ */
+function copyTranscriptionToClipboard() {
+    const text = transcriptionResult.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        const originalText = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+            copyBtn.textContent = originalText;
+        }, 2000);
+    });
+}
+
+/**
+ * Shows or hides the loading indicator
+ */
+function showLoading(isLoading) {
+    if (isLoading) {
+        loadingIndicator.classList.remove('d-none');
+        transcribeBtn.disabled = true;
+    } else {
+        loadingIndicator.classList.add('d-none');
+        transcribeBtn.disabled = false;
+    }
+}
+
+/**
+ * Shows an error message
+ */
+function showError(message) {
+    errorContainer.classList.remove('d-none');
+    errorMessage.textContent = message;
+}
+
+/**
+ * Hides the error message
+ */
+function hideError() {
+    errorContainer.classList.add('d-none');
+    errorMessage.textContent = '';
+}
+
+/**
+ * Resets the UI for a new transcription
+ */
+function resetUI() {
+    tiktokUrlInput.value = '';
+    resultContainer.classList.add('d-none');
+    hideError();
+    tiktokUrlInput.focus();
+}
+`
+
+// ---- server.js ----
+/**
+ * Backend Node.js server for the TikTok transcription web app
+ */
+`
+const express = require('express');
+const axios = require('axios');
+const cors = require('cors');
+const { createClient } = require('@supabase/supabase-js');
+const path = require('path');
+require('dotenv').config();
+
+// Initialize Express app
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Initialize Supabase client
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_ANON_KEY;
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+// API keys
+const ASSEMBLY_AI_API_KEY = process.env.ASSEMBLY_AI_API_KEY;
+const DEEPGRAM_API_KEY = process.env.DEEPGRAM_API_KEY;
+
+// Set up transcription service options
+const TRANSCRIPTION_SERVICE = process.env.TRANSCRIPTION_SERVICE || 'assemblyai'; // 'assemblyai' or 'deepgram'
+
+/**
+ * Health check endpoint
+ */
+app.get('/api/health', (req, res) => {
+    res.status(200).json({ status: 'ok', service: TRANSCRIPTION_SERVICE });
+});
+
+/**
+ * Main transcription endpoint
+ * Accepts a TikTok URL and returns the transcription
+ */
+app.post('/api/transcribe', async (req, res) => {
+    const { url } = req.body;
+    
+    if (!url) {
+        return res.status(400).json({ error: 'TikTok URL is required' });
+    }
+    
+    try {
+        // 1. Extract the TikTok video URL (handle URL shorteners if needed)
+        const tiktokUrl = await getFullTikTokUrl(url);
+        
+        // 2. Extract the video content URL
+        const videoUrl = await extractVideoUrl(tiktokUrl);
+        
+        if (!videoUrl) {
+            return res.status(404).json({ error: 'Could not extract video from TikTok URL' });
+        }
+        
+        // 3. Transcribe the video using the selected service
+        let transcription;
+        
+        if (TRANSCRIPTION_SERVICE === 'assemblyai') {
+            transcription = await transcribeWithAssemblyAI(videoUrl);
+        } else if (TRANSCRIPTION_SERVICE === 'deepgram') {
+            transcription = await transcribeWithDeepgram(videoUrl);
+        } else {
+            return res.status(500).json({ error: 'Invalid transcription service configuration' });
+        }
+        
+        // 4. Return the transcription
+        res.status(200).json({ 
+            text: transcription,
+            source: TRANSCRIPTION_SERVICE
+        });
+        
+    } catch (error) {
+        console.error('Transcription error:', error);
+        res.status(500).json({ 
+            error: 'Failed to transcribe video', 
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * Resolves URL shorteners to get the full TikTok URL
+ */
+async function getFullTikTokUrl(url) {
+    try {
+        // If the URL already contains "tiktok.com", return it
+        if (url.includes('tiktok.com')) {
+            return url;
+        }
+        
+        // Otherwise, follow the redirect
+        const response = await axios.get(url, {
+            maxRedirects: 5,
+            validateStatus: status => status >= 200 && status < 400
+        });
+        
+        return response.request.res.responseUrl || url;
+    } catch (error) {
+        console.error('Error resolving TikTok URL:', error);
+        return url; // Return the original URL if we can't resolve it
+    }
+}
+
+/**
+ * Extracts the direct video URL from a TikTok page
+ * This is a simplified implementation and may need to be updated
+ * as TikTok changes their platform
+ */
+async function extractVideoUrl(tiktokUrl) {
+    try {
+        // Option 1: Use TikTok's public API (this is a placeholder - TikTok doesn't have a public API)
+        // Would need to be replaced with an actual TikTok API call if available
+        
+        // Option 2: Use a third-party TikTok scraper service (recommended for production)
+        // Here you would integrate with a service like RapidAPI's TikTok API
+        
+        // Example with RapidAPI (you would need to sign up for this service):
+        /*
+        const options = {
+            method: 'GET',
+            url: 'https://tiktok-video-no-watermark2.p.rapidapi.com/',
+            params: {url: tiktokUrl, hd: '1'},
+            headers: {
+                'X-RapidAPI-Key': process.env.RAPID_API_KEY,
+                'X-RapidAPI-Host': 'tiktok-video-no-watermark2.p.rapidapi.com'
+            }
+        };
+        
+        const response = await axios.request(options);
+        return response.data.data.play; // Adjust based on actual API response
+        */
+        
+        // Option 3: For demo purposes, return a mock video URL
+        // In production, this would be replaced with actual TikTok video extraction
+        console.log('Note: Using mock video URL extraction. Replace with actual TikTok API in production.');
+        
+        // For the demo, we'll simulate by returning the original URL
+        // In a real implementation, this would extract the actual video source URL
+        return tiktokUrl;
+    } catch (error) {
+        console.error('Error extracting video URL:', error);
+        throw new Error('Could not extract video URL from TikTok');
+    }
+}
+
+/**
+ * Transcribes a video using AssemblyAI
+ */
+async function transcribeWithAssemblyAI(videoUrl) {
+    // 1. Submit the audio URL to AssemblyAI
+    const uploadResponse = await axios.post(
+        'https://api.assemblyai.com/v2/transcript',
+        { audio_url: videoUrl },
+        { headers: { authorization: ASSEMBLY_AI_API_KEY } }
+    );
+    
+    const transcriptId = uploadResponse.data.id;
+    let transcriptStatus = 'processing';
+    
+    // 2. Poll for the transcription result
+    while (transcriptStatus === 'processing' || transcriptStatus === 'queued') {
+        // Wait 1 second between polling requests
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Get the status of the transcription
+        const statusResponse = await axios.get(
+            `https://api.assemblyai.com/v2/transcript/${transcriptId}`,
+            { headers: { authorization: ASSEMBLY_AI_API_KEY } }
+        );
+        
+        transcriptStatus = statusResponse.data.status;
+        
+        // If transcription is complete, return the text
+        if (transcriptStatus === 'completed') {
+            return statusResponse.data.text;
+        } else if (transcriptStatus === 'error') {
+            throw new Error(`AssemblyAI transcription error: ${statusResponse.data.error}`);
+        }
+    }
+}
+
+/**
+ * Transcribes a video using Deepgram
+ */
+async function transcribeWithDeepgram(videoUrl) {
+    try {
+        // Make request to Deepgram API
+        const response = await axios.post(
+            'https://api.deepgram.com/v1/listen',
+            { url: videoUrl },
+            { 
+                headers: { 
+                    'Authorization': `Token ${DEEPGRAM_API_KEY}`,
+                    'Content-Type': 'application/json'
+                },
+                params: {
+                    model: 'general',
+                    language: 'en-US',
+                    punctuate: true
+                }
+            }
+        );
+        
+        // Extract transcription from response
+        if (response.data && response.data.results && response.data.results.channels) {
+            return response.data.results.channels[0].alternatives[0].transcript;
+        } else {
+            throw new Error('Invalid response format from Deepgram');
+        }
+    } catch (error) {
+        console.error('Deepgram transcription error:', error);
+        throw new Error(`Deepgram transcription error: ${error.message}`);
+    }
+}
+
+/**
+ * Serve the main HTML file for all other routes
+ */
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+/**
+ * Start the server
+ */
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+    console.log(`Using ${TRANSCRIPTION_SERVICE} for transcription`);
+});
+`
+
+// ---- package.json ----
+/**
+ * Dependencies configuration for the Node.js server
+ */
+`
+{
+  "name": "tiktok-transcriber",
+  "version": "1.0.0",
+  "description": "A web app that transcribes TikTok videos",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "axios": "^1.4.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "@supabase/supabase-js": "^2.33.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
+`
+
+// ---- .env ----
+/**
+ * Environment variables configuration
+ * Replace these values with your actual API keys
+ */
+`
+# Server configuration
+PORT=3000
+
+# Supabase configuration 
+SUPABASE_URL=your_supabase_url
+SUPABASE_ANON_KEY=your_supabase_anon_key
+
+# Transcription service
+# Options: 'assemblyai' or 'deepgram'
+TRANSCRIPTION_SERVICE=assemblyai
+
+# API Keys
+ASSEMBLY_AI_API_KEY=your_assemblyai_api_key
+DEEPGRAM_API_KEY=your_deepgram_api_key
+
+# Optional: RapidAPI key for TikTok API (if using)
+# RAPID_API_KEY=your_rapidapi_key
+`
+
+// ---- README.md ----
+/**
+ * Installation and setup instructions
+ */
+`
+# TikTok Transcriber Web App
+
+A web application that allows users to transcribe TikTok videos by providing a URL.
+
+## Features
+
+- Paste a TikTok video URL and get a transcription
+- Save transcriptions to a Supabase database
+- View transcription history
+- Copy transcriptions to clipboard
+
+## Tech Stack
+
+- Frontend: HTML, CSS, JavaScript
+- Backend: Node.js, Express
+- Database: Supabase
+- Transcription: AssemblyAI / Deepgram
+
+## Setup Instructions
+
+### Prerequisites
+
+- Node.js (v14 or higher)
+- NPM or Yarn
+- Supabase account
+- AssemblyAI or Deepgram API key
+
+### Installation
+
+1. Clone or download this repository
+
+2. Install dependencies:
+   \`\`\`
+   npm install
+   \`\`\`
+
+3. Create a \`.env\` file in the root directory with your API keys:
+   \`\`\`
+   PORT=3000
+   SUPABASE_URL=your_supabase_url
+   SUPABASE_ANON_KEY=your_supabase_anon_key
+   TRANSCRIPTION_SERVICE=assemblyai  # or 'deepgram'
+   ASSEMBLY_AI_API_KEY=your_assemblyai_api_key
+   DEEPGRAM_API_KEY=your_deepgram_api_key
+   \`\`\`
+
+4. Set up Supabase:
+   - Create a new Supabase project
+   - Create a table named \`transcriptions\` with the following columns:
+     - \`id\` (uuid, primary key)
+     - \`tiktok_url\` (text, not null)
+     - \`transcription_text\` (text, not null)
+     - \`created_at\` (timestamp with time zone, not null)
+
+5. Update the Supabase configuration in \`client.js\`:
+   \`\`\`javascript
+   const SUPABASE_URL = 'your_supabase_url';
+   const SUPABASE_ANON_KEY = 'your_supabase_anon_key';
+   \`\`\`
+
+6. Create a \`public\` directory and add the HTML, CSS, and client JS files there:
+   \`\`\`
+   mkdir public
+   touch public/index.html public/styles.css public/client.js
+   \`\`\`
+   Copy the corresponding content into each file.
+
+7. Start the server:
+   \`\`\`
+   npm start
+   \`\`\`
+
+8. Access the application at \`http://localhost:3000\`
+
+## Deployment
+
+### Deploying to Replit
+
+1. Create a new Replit project
+2. Import your code or copy-paste the files
+3. Add your environment variables in the Secrets tab
+4. Run the command \`npm start\`
+
+### Deploying to Vercel
+
+1. Push your code to a GitHub repository
+2. Connect your repository to Vercel
+3. Add your environment variables in the Vercel project settings
+4. Deploy!
+
+## Notes on TikTok Video Extraction
+
+This application uses a simplified approach to handle TikTok videos. In a production environment, you would want to:
+
+1. Use a more robust method to extract the actual video content from TikTok URLs
+2. Consider using a third-party API like RapidAPI's TikTok API for more reliable extraction
+3. Be aware of TikTok's terms of service regarding automation and scraping
+
+## License
+
+MIT
+`
+
+// ---- Supabase Database Setup ----
+/**
+ * SQL to create the necessary Supabase table
+ */
+`
+-- Create the transcriptions table
+CREATE TABLE transcriptions (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  tiktok_url TEXT NOT NULL,
+  transcription_text TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+);
+
+-- Add an index for faster queries on created_at
+CREATE INDEX idx_transcriptions_created_at ON transcriptions(created_at);
+
+-- Set up Row Level Security (RLS)
+ALTER TABLE transcriptions ENABLE ROW LEVEL SECURITY;
+
+-- Create a policy that allows all operations (for demo purposes)
+-- In production, you'd want to restrict this based on authenticated users
+CREATE POLICY "Allow all operations for all users" ON transcriptions
+  FOR ALL USING (true);
+`
