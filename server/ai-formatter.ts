@@ -25,8 +25,8 @@ export async function formatTranscription(
     // Initialize the Gemini API
     const genAI = new GoogleGenerativeAI(apiKey);
     
-    // Create a model instance
-    const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+    // Create a model instance with the correct API version
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
     
     // Construct the system prompt
     const prompt = `You are an AI assistant specializing in analyzing and formatting TikTok video transcripts.
@@ -85,10 +85,25 @@ Respond in JSON format with the following structure:
   } catch (error) {
     console.error("Error formatting transcription with Gemini:", error);
     
+    // Provide more detailed error message
+    let errorMessage = "Error - Formatting Failed";
+    if (error instanceof Error) {
+      // Include part of the error message for debugging
+      errorMessage = `Error - ${error.message.substring(0, 50)}...`;
+      console.log("Detailed error:", error.message);
+      
+      // Check for specific error types
+      if (error.message.includes("404") || error.message.includes("Not Found")) {
+        console.log("This appears to be a model version issue. Check Gemini API version compatibility.");
+      } else if (error.message.includes("403") || error.message.includes("Forbidden")) {
+        console.log("This appears to be an authentication issue. Check API key permissions.");
+      }
+    }
+    
     // Return the original text if formatting fails
     return {
       formatted_text: transcriptionText,
-      video_type: "Error - Formatting Failed"
+      video_type: errorMessage
     };
   }
 }
