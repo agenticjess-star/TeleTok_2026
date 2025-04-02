@@ -1,0 +1,66 @@
+// Import the fallback formatter
+import { fallbackFormatTranscription } from './fallback-formatter';
+
+// Format the transcription with AI
+let formattedText = "";
+let videoType = "";
+try {
+  // Get the Gemini API key from environment variables
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  
+  if (geminiApiKey) {
+    console.log("Formatting transcription with Google Gemini");
+    try {
+      const formattingResult = await formatTranscription(transcriptionText, geminiApiKey);
+      formattedText = formattingResult.formatted_text;
+      videoType = formattingResult.video_type;
+      console.log(`Transcription formatted successfully. Detected video type: ${videoType}`);
+      
+      // Validate the returned formatting
+      if (!formattedText || formattedText.trim() === '') {
+        console.log("Gemini returned empty formatting, falling back to local formatter");
+        const fallbackResult = fallbackFormatTranscription(transcriptionText);
+        formattedText = fallbackResult.formatted_text;
+        videoType = fallbackResult.video_type + " (Fallback)";
+      }
+    } catch (aiError) {
+      console.error("AI formatting error:", aiError);
+      console.log("Falling back to local formatter");
+      const fallbackResult = fallbackFormatTranscription(transcriptionText);
+      formattedText = fallbackResult.formatted_text;
+      videoType = fallbackResult.video_type + " (Fallback)";
+    }
+  } else {
+    console.log("Gemini API key not found, using local formatter");
+    const fallbackResult = fallbackFormatTranscription(transcriptionText);
+    formattedText = fallbackResult.formatted_text;
+    videoType = fallbackResult.video_type + " (Local)";
+  }
+} catch (formattingError) {
+  console.error("Error in transcription formatting process:", formattingError);
+  // Use original text if all formatting fails
+  formattedText = transcriptionText;
+  videoType = "Formatting Error";
+}
+
+// Store transcription in database
+try {
+  const savedTranscription = await storage.createTranscription({
+    tiktok_url: url,
+    transcription_text: transcriptionText,
+    formatted_text: formattedText || null,
+    video_type: videoType || null
+  });
+  console.log("Transcription saved to database with ID:", savedTranscription.id);
+} catch (storageError) {
+  console.error("Failed to store transcription:", storageError);
+  // Continue with the response even if storage fails
+}
+
+console.log("Sending successful transcription response");
+return res.status(200).json({ 
+  text: transcriptionText, 
+  url,
+  formatted_text: formattedText || null,
+  video_type: videoType || null
+});

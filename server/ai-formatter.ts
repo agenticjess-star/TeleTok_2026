@@ -20,6 +20,13 @@ export async function formatTranscription(
       throw new Error('Google Gemini API key is required');
     }
     
+    if (!transcriptionText || transcriptionText.trim() === '') {
+      return {
+        formatted_text: '',
+        video_type: 'Empty Transcript'
+      };
+    }
+    
     console.log("Sending transcript to Google Gemini for formatting");
     
     // Initialize the Gemini API
@@ -28,8 +35,9 @@ export async function formatTranscription(
     // Create a model instance with the correct API version
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
     
-    // Construct the system prompt
+    // Construct the system prompt with strict output formatting instructions
     const prompt = `You are an AI assistant specializing in analyzing and formatting TikTok video transcripts.
+
 Your task is to:
 1. Determine the type of video content (e.g., "Top 10 List", "How-To Tutorial", "Product Review", "Story/Narrative", etc.)
 2. Format the raw transcript into a more readable, structured format appropriate for that content type.
@@ -44,59 +52,86 @@ For example:
 Format the following TikTok video transcript: 
 ${transcriptionText}
 
-Respond in JSON format with the following structure:
+IMPORTANT: Your response MUST be a valid JSON object with exactly these two fields:
 {
   "formatted_text": "The formatted transcript text",
   "video_type": "The detected video type (e.g., 'How-To Tutorial', 'Top 10 List', etc.)"
-}`;
+}
+
+DO NOT include any explanations, markdown formatting, or additional text outside of the JSON object.`;
     
-    // Call the Gemini API
-    const result = await model.generateContent(prompt);
+    // Call the Gemini API with response format specified
+    const result = await model.generateContent({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.2, // Lower temperature for more consistent output
+        maxOutputTokens: 2048,
+      }
+    });
+    
     const response = await result.response;
-    const text = response.text();
+    const text = response.text().trim();
     
     // Parse the response
     try {
-      // Try to find JSON in the response
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      const jsonString = jsonMatch ? jsonMatch[0] : text;
-      const parsedContent = JSON.parse(jsonString);
-      
-      // Extract formatted text and video type
-      const formatted_text = parsedContent.formatted_text || parsedContent.formattedText || parsedContent.text;
-      const video_type = parsedContent.video_type || parsedContent.videoType || parsedContent.type || "Unknown";
-      
-      console.log(`Gemini detected video type: ${video_type}`);
-      
-      return {
-        formatted_text,
-        video_type
-      };
+      // First try: direct JSON parse
+      try {
+        const parsedContent = JSON.parse(text);
+        return {
+          formatted_text: parsedContent.formatted_text || '',
+          video_type: parsedContent.video_type || 'Unknown'
+        };
+      } catch (directParseError) {
+        // Second try: find JSON pattern in the text
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const jsonString = jsonMatch[0];
+          const parsedContent = JSON.parse(jsonString);
+          
+          return {
+            formatted_text: parsedContent.formatted_text || '',
+            video_type: parsedContent.video_type || 'Unknown'
+          };
+        }
+        
+        // Last resort: if no JSON found, manually construct a response
+        // Split the text into paragraphs and use the first line as the video type
+        const paragraphs = text.split('\n\n');
+        const videoType = paragraphs[0] || 'Unknown Format';
+        const formattedText = paragraphs.slice(1).join('\n\n') || text;
+        
+        console.warn("Could not parse JSON response, using fallback formatting");
+        
+        return {
+          formatted_text: formattedText,
+          video_type: videoType
+        };
+      }
     } catch (parseError) {
       console.error("Failed to parse Gemini response:", parseError);
       console.log("Raw response:", text);
       
-      // If parsing fails, use the raw response text
+      // If all parsing fails, return a safe fallback
       return {
-        formatted_text: text,
-        video_type: "Unknown Format"
+        formatted_text: transcriptionText,
+        video_type: "Formatting Error"
       };
     }
   } catch (error) {
     console.error("Error formatting transcription with Gemini:", error);
     
-    // Provide more detailed error message
-    let errorMessage = "Error - Formatting Failed";
+    // Provide more detailed error message and logging
+    let errorMessage = "Formatting Error";
     if (error instanceof Error) {
-      // Include part of the error message for debugging
-      errorMessage = `Error - ${error.message.substring(0, 50)}...`;
+      errorMessage = `Error: ${error.message.substring(0, 50)}...`;
       console.log("Detailed error:", error.message);
       
-      // Check for specific error types
       if (error.message.includes("404") || error.message.includes("Not Found")) {
         console.log("This appears to be a model version issue. Check Gemini API version compatibility.");
       } else if (error.message.includes("403") || error.message.includes("Forbidden")) {
         console.log("This appears to be an authentication issue. Check API key permissions.");
+      } else if (error.message.includes("429") || error.message.includes("Too Many Requests")) {
+        console.log("Rate limit exceeded. Consider implementing retry logic with exponential backoff.");
       }
     }
     

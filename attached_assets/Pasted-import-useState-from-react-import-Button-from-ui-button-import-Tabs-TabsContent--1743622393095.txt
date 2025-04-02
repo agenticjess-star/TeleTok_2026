@@ -1,0 +1,159 @@
+import { useState } from "react";
+import { Button } from "./ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { toast } from "./ui/use-toast";
+import { AlertCircle, Copy, Download, FileText, FilePen, RefreshCw, Share } from "lucide-react";
+
+interface ResultContainerProps {
+  transcriptionText: string;
+  formattedText?: string | null;
+  videoType?: string | null;
+  onNewTranscription: () => void;
+}
+
+export default function ResultContainer({
+  transcriptionText,
+  formattedText,
+  videoType,
+  onNewTranscription
+}: ResultContainerProps) {
+  const [activeTab, setActiveTab] = useState<string>("original");
+  
+  // Word count calculation
+  const wordCount = transcriptionText ? transcriptionText.split(/\s+/).filter(Boolean).length : 0;
+  
+  // Format the text with proper spacing and line breaks
+  const formatTextForDisplay = (text: string) => {
+    // Replace double line breaks with paragraph breaks
+    return text
+      .replace(/\n{3,}/g, '\n\n') // Normalize excess line breaks
+      .trim();
+  };
+  
+  // Get the active text based on the selected tab
+  const getActiveText = () => {
+    if (activeTab === "formatted" && formattedText) {
+      return formattedText;
+    }
+    return transcriptionText;
+  };
+  
+  // Detect if the formatted text actually contains JSON
+  const handleFormattedText = () => {
+    if (!formattedText) return null;
+    
+    try {
+      // Check if the formatted text is accidentally a JSON string
+      if (formattedText.trim().startsWith('{') && formattedText.trim().endsWith('}')) {
+        try {
+          const parsed = JSON.parse(formattedText);
+          if (parsed.formatted_text) {
+            return formatTextForDisplay(parsed.formatted_text);
+          }
+        } catch (e) {
+          // Not valid JSON or doesn't have the right structure
+        }
+      }
+      
+      // Regular formatting
+      return formatTextForDisplay(formattedText);
+    } catch (error) {
+      console.error("Error processing formatted text:", error);
+      return formattedText;
+    }
+  };
+  
+  const processedFormattedText = handleFormattedText();
+  const isFormattingAvailable = !!processedFormattedText;
+  const displayVideoType = videoType && videoType !== "Formatting Error" && videoType !== "Unknown Format" 
+    ? videoType 
+    : "Formatted";
+  
+  return (
+    <div className="w-full max-w-4xl mx-auto bg-white rounded-lg shadow-md overflow-hidden">
+      <div className="p-4 border-b flex justify-between items-center">
+        <h2 className="text-lg font-semibold">Transcription Result</h2>
+        <div className="text-sm text-gray-500">{wordCount} words</div>
+        <Button 
+          variant="outline" 
+          className="ml-4" 
+          onClick={() => {
+            navigator.clipboard.writeText(getActiveText());
+            toast({
+              title: "Copied to clipboard",
+              description: "The transcription has been copied to your clipboard.",
+            });
+          }}
+        >
+          <Copy className="h-4 w-4 mr-2" />
+          Copy
+        </Button>
+      </div>
+      
+      {/* Tabs for switching between original and formatted text */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="original">
+            <FileText className="h-4 w-4 mr-2" />
+            Original
+          </TabsTrigger>
+          <TabsTrigger value="formatted" disabled={!isFormattingAvailable}>
+            <FilePen className="h-4 w-4 mr-2" />
+            {displayVideoType}
+          </TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="original" className="p-4">
+          <div className="whitespace-pre-wrap">
+            {transcriptionText || "No transcription available"}
+          </div>
+        </TabsContent>
+        
+        <TabsContent value="formatted" className="p-4">
+          {processedFormattedText ? (
+            <div className="whitespace-pre-wrap">
+              {processedFormattedText}
+            </div>
+          ) : (
+            <div className="text-center py-6 text-gray-500">
+              <AlertCircle className="h-12 w-12 mx-auto mb-2 text-gray-400" />
+              <p>Formatting failed or not available</p>
+              {videoType && videoType.includes("Error") && (
+                <p className="text-sm mt-2 text-gray-400">{videoType}</p>
+              )}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+      
+      <div className="p-4 border-t flex justify-between">
+        <Button onClick={() => {
+          if (transcriptionText) {
+            window.open(`https://www.tiktok.com/search?q=${encodeURIComponent(transcriptionText.substring(0, 30))}`, '_blank');
+          }
+        }} variant="outline" disabled={!transcriptionText}>
+          <Share className="h-4 w-4 mr-2" />
+          Share
+        </Button>
+        <Button onClick={() => {
+          const blob = new Blob([getActiveText() || ""], { type: 'text/plain' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `tiktok-transcript-${new Date().toISOString().split('T')[0]}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }} variant="outline" disabled={!transcriptionText}>
+          <Download className="h-4 w-4 mr-2" />
+          Download
+        </Button>
+        <Button onClick={onNewTranscription}>
+          <RefreshCw className="h-4 w-4 mr-2" />
+          New Transcription
+        </Button>
+      </div>
+    </div>
+  );
+}

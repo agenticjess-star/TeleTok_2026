@@ -9,6 +9,7 @@ import { promisify } from "util";
 import { exec } from "child_process";
 import { AssemblyAI } from "assemblyai";
 import { formatTranscription } from "./ai-formatter";
+import { fallbackFormatTranscription } from './fallback-formatter';
 
 const execAsync = promisify(exec);
 
@@ -91,24 +92,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Continue despite cleanup errors
       }
       
+      // Use the fallback formatter if needed
+      
       // Format the transcription with AI
       let formattedText = "";
       let videoType = "";
       try {
         // Get the Gemini API key from environment variables
         const geminiApiKey = process.env.GEMINI_API_KEY;
+        
         if (geminiApiKey) {
           console.log("Formatting transcription with Google Gemini");
-          const formattingResult = await formatTranscription(transcriptionText, geminiApiKey);
-          formattedText = formattingResult.formatted_text;
-          videoType = formattingResult.video_type;
-          console.log(`Transcription formatted successfully. Detected video type: ${videoType}`);
+          try {
+            const formattingResult = await formatTranscription(transcriptionText, geminiApiKey);
+            formattedText = formattingResult.formatted_text;
+            videoType = formattingResult.video_type;
+            console.log(`Transcription formatted successfully. Detected video type: ${videoType}`);
+            
+            // Validate the returned formatting
+            if (!formattedText || formattedText.trim() === '') {
+              console.log("Gemini returned empty formatting, falling back to local formatter");
+              const fallbackResult = fallbackFormatTranscription(transcriptionText);
+              formattedText = fallbackResult.formatted_text;
+              videoType = fallbackResult.video_type + " (Fallback)";
+            }
+          } catch (aiError) {
+            console.error("AI formatting error:", aiError);
+            console.log("Falling back to local formatter");
+            const fallbackResult = fallbackFormatTranscription(transcriptionText);
+            formattedText = fallbackResult.formatted_text;
+            videoType = fallbackResult.video_type + " (Fallback)";
+          }
         } else {
-          console.log("Gemini API key not found, skipping formatting");
+          console.log("Gemini API key not found, using local formatter");
+          const fallbackResult = fallbackFormatTranscription(transcriptionText);
+          formattedText = fallbackResult.formatted_text;
+          videoType = fallbackResult.video_type + " (Local)";
         }
       } catch (formattingError) {
-        console.error("Error formatting transcription:", formattingError);
-        // Continue without formatted text if there's an error
+        console.error("Error in transcription formatting process:", formattingError);
+        // Use original text if all formatting fails
+        formattedText = transcriptionText;
+        videoType = "Formatting Error";
       }
 
       // Store transcription in database

@@ -21,16 +21,46 @@ export default function ResultContainer({
   const [copied, setCopied] = useState(false);
   const [wordCount, setWordCount] = useState(0);
   const [activeTab, setActiveTab] = useState<string>(formattedText ? "formatted" : "original");
+  const [processedFormattedText, setProcessedFormattedText] = useState<string | null>(null);
   const { toast } = useToast();
   
   useEffect(() => {
     // Count words in the transcription
-    const words = transcriptionText.trim().split(/\s+/);
+    const words = transcriptionText ? transcriptionText.trim().split(/\s+/) : [];
     setWordCount(words.length);
-  }, [transcriptionText]);
+    
+    // Process formatted text
+    if (formattedText) {
+      try {
+        // Check if the formatted text is accidentally a JSON string
+        if (formattedText.trim().startsWith('{') && formattedText.trim().endsWith('}')) {
+          try {
+            const parsed = JSON.parse(formattedText);
+            if (parsed.formatted_text) {
+              setProcessedFormattedText(parsed.formatted_text);
+              return;
+            }
+          } catch (e) {
+            // Not valid JSON or doesn't have the right structure
+            console.log("Formatted text is not valid JSON:", e);
+          }
+        }
+        
+        // Regular formatted text
+        setProcessedFormattedText(formattedText);
+      } catch (error) {
+        console.error("Error processing formatted text:", error);
+        setProcessedFormattedText(formattedText);
+      }
+    } else {
+      setProcessedFormattedText(null);
+    }
+  }, [transcriptionText, formattedText]);
   
   const getActiveText = () => {
-    return activeTab === "formatted" && formattedText ? formattedText : transcriptionText;
+    return activeTab === "formatted" && processedFormattedText 
+      ? processedFormattedText 
+      : transcriptionText;
   };
   
   const copyTranscriptionToClipboard = async () => {
@@ -188,10 +218,10 @@ export default function ResultContainer({
             </TabsContent>
             
             <TabsContent value="formatted" className="mt-4">
-              {formattedText ? (
+              {processedFormattedText ? (
                 <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">
                   <div className="prose prose-sm max-w-none">
-                    {formattedText.split('\n').map((line, index) => {
+                    {processedFormattedText.split('\n').map((line, index) => {
                       // Check if line is a heading (starts with #)
                       if (line.startsWith('#')) {
                         const level = line.match(/^#+/)?.[0].length || 1;
@@ -225,6 +255,9 @@ export default function ResultContainer({
               ) : (
                 <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-500 text-center">
                   <p>AI formatting not available for this transcription</p>
+                  {videoType && videoType.includes("Error") && (
+                    <p className="text-sm mt-2 text-gray-400">{videoType}</p>
+                  )}
                 </div>
               )}
             </TabsContent>
