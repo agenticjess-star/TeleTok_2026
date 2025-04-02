@@ -8,6 +8,7 @@ import path from "path";
 import { promisify } from "util";
 import { exec } from "child_process";
 import { AssemblyAI } from "assemblyai";
+import { formatTranscription } from "./ai-formatter";
 
 const execAsync = promisify(exec);
 
@@ -79,7 +80,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Transcribing audio with AssemblyAI");
       const transcriptionText = await transcribeAudio(audioPath, assemblyApiKey);
       console.log("Transcription completed successfully");
-
+      
       // Clean up temporary files
       try {
         fs.existsSync(videoPath) && fs.unlinkSync(videoPath);
@@ -89,12 +90,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Error cleaning up temporary files:", cleanupError);
         // Continue despite cleanup errors
       }
+      
+      // Format the transcription with AI
+      let formattedText = "";
+      let videoType = "";
+      try {
+        // Get the OpenAI API key from environment variables
+        const openaiApiKey = process.env.OPENAI_API_KEY;
+        if (openaiApiKey) {
+          console.log("Formatting transcription with OpenAI");
+          const formattingResult = await formatTranscription(transcriptionText, openaiApiKey);
+          formattedText = formattingResult.formatted_text;
+          videoType = formattingResult.video_type;
+          console.log(`Transcription formatted successfully. Detected video type: ${videoType}`);
+        } else {
+          console.log("OpenAI API key not found, skipping formatting");
+        }
+      } catch (formattingError) {
+        console.error("Error formatting transcription:", formattingError);
+        // Continue without formatted text if there's an error
+      }
 
       // Store transcription in database
       try {
         const savedTranscription = await storage.createTranscription({
           tiktok_url: url,
           transcription_text: transcriptionText,
+          formatted_text: formattedText || null,
+          video_type: videoType || null
         });
         console.log("Transcription saved to database with ID:", savedTranscription.id);
       } catch (storageError) {
@@ -103,7 +126,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       console.log("Sending successful transcription response");
-      return res.status(200).json({ text: transcriptionText, url });
+      return res.status(200).json({ 
+        text: transcriptionText, 
+        url,
+        formatted_text: formattedText || null,
+        video_type: videoType || null
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to transcribe video";
       console.error("Transcription error:", error);

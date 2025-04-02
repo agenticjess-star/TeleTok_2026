@@ -1,8 +1,10 @@
 import { apiRequest } from "@/lib/queryClient";
 
-interface TranscriptionResponse {
+export interface TranscriptionResponse {
   text: string;
   url: string;
+  formatted_text?: string | null;
+  video_type?: string | null;
 }
 
 export async function transcribe(url: string): Promise<TranscriptionResponse> {

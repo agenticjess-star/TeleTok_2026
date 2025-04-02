@@ -1,20 +1,26 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
 import { useState, useEffect } from "react";
-import { Copy, Check, RotateCcw, Download, Share2 } from "lucide-react";
+import { Copy, Check, RotateCcw, Download, Share2, FileText, FileDigit } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ResultContainerProps {
   transcriptionText: string;
+  formattedText?: string | null;
+  videoType?: string | null;
   onNewTranscription: () => void;
 }
 
 export default function ResultContainer({
   transcriptionText,
+  formattedText,
+  videoType,
   onNewTranscription
 }: ResultContainerProps) {
   const [copied, setCopied] = useState(false);
   const [wordCount, setWordCount] = useState(0);
+  const [activeTab, setActiveTab] = useState<string>(formattedText ? "formatted" : "original");
   const { toast } = useToast();
   
   useEffect(() => {
@@ -23,13 +29,18 @@ export default function ResultContainer({
     setWordCount(words.length);
   }, [transcriptionText]);
   
+  const getActiveText = () => {
+    return activeTab === "formatted" && formattedText ? formattedText : transcriptionText;
+  };
+  
   const copyTranscriptionToClipboard = async () => {
     try {
-      await navigator.clipboard.writeText(transcriptionText);
+      const textToCopy = getActiveText();
+      await navigator.clipboard.writeText(textToCopy);
       setCopied(true);
       toast({
         title: "Copied to clipboard",
-        description: "Transcription text has been copied!",
+        description: `${activeTab === "formatted" ? "Formatted" : "Original"} text has been copied!`,
         duration: 2000
       });
       setTimeout(() => setCopied(false), 2000);
@@ -46,14 +57,19 @@ export default function ResultContainer({
   
   const downloadTranscription = () => {
     try {
+      const textToDownload = getActiveText();
+      
       // Create a blob with the text content
-      const blob = new Blob([transcriptionText], { type: 'text/plain' });
+      const blob = new Blob([textToDownload], { type: 'text/plain' });
       const url = URL.createObjectURL(blob);
+      
+      // Determine file name based on active tab
+      const filePrefix = activeTab === "formatted" ? "formatted" : "original";
       
       // Create an anchor element and trigger download
       const a = document.createElement('a');
       a.href = url;
-      a.download = `tiktok-transcription-${new Date().toISOString().split('T')[0]}.txt`;
+      a.download = `tiktok-${filePrefix}-${new Date().toISOString().split('T')[0]}.txt`;
       document.body.appendChild(a);
       a.click();
       
@@ -63,7 +79,7 @@ export default function ResultContainer({
       
       toast({
         title: "Download started",
-        description: "Your transcription is being downloaded as a text file.",
+        description: `Your ${activeTab === "formatted" ? "formatted" : "original"} transcription is being downloaded as a text file.`,
         duration: 3000
       });
     } catch (error) {
@@ -79,14 +95,17 @@ export default function ResultContainer({
   
   const shareTranscription = async () => {
     try {
+      const textToShare = getActiveText();
+      const title = activeTab === "formatted" ? "Formatted TikTok Transcription" : "TikTok Transcription";
+      
       if (navigator.share) {
         await navigator.share({
-          title: 'TikTok Transcription',
-          text: transcriptionText
+          title: title,
+          text: textToShare
         });
         toast({
           title: "Sharing...",
-          description: "Opening share dialog for your transcription.",
+          description: `Opening share dialog for your ${activeTab === "formatted" ? "formatted" : "original"} transcription.`,
           duration: 2000
         });
       } else {
@@ -139,13 +158,77 @@ export default function ResultContainer({
           </div>
         </CardHeader>
         <CardContent className="p-6">
-          <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">
-            {transcriptionText.split('\n').map((paragraph, index) => (
-              <p key={index} className={index > 0 ? "mt-4" : ""}>
-                {paragraph || <br />}
-              </p>
-            ))}
-          </div>
+          <Tabs 
+            defaultValue={formattedText ? "formatted" : "original"} 
+            className="mb-4"
+            onValueChange={(value) => setActiveTab(value)}
+          >
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="original" className="flex items-center">
+                <FileText className="h-4 w-4 mr-1" /> Original
+              </TabsTrigger>
+              <TabsTrigger 
+                value="formatted" 
+                disabled={!formattedText}
+                className="flex items-center"
+              >
+                <FileDigit className="h-4 w-4 mr-1" /> 
+                {videoType ? `${videoType} Format` : 'Formatted'}
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="original" className="mt-4">
+              <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">
+                {transcriptionText.split('\n').map((paragraph, index) => (
+                  <p key={index} className={index > 0 ? "mt-4" : ""}>
+                    {paragraph || <br />}
+                  </p>
+                ))}
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="formatted" className="mt-4">
+              {formattedText ? (
+                <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">
+                  <div className="prose prose-sm max-w-none">
+                    {formattedText.split('\n').map((line, index) => {
+                      // Check if line is a heading (starts with #)
+                      if (line.startsWith('#')) {
+                        const level = line.match(/^#+/)?.[0].length || 1;
+                        const text = line.replace(/^#+\s*/, '');
+                        
+                        if (level === 1) {
+                          return <h2 key={index} className="text-xl font-bold mt-4 mb-2">{text}</h2>;
+                        } else if (level === 2) {
+                          return <h3 key={index} className="text-lg font-semibold mt-3 mb-2">{text}</h3>;
+                        } else {
+                          return <h4 key={index} className="text-base font-medium mt-2 mb-1">{text}</h4>;
+                        }
+                      }
+                      
+                      // Check if line is a list item (starts with - or 1.)
+                      if (line.match(/^\s*[\-\*]\s+/)) {
+                        const text = line.replace(/^\s*[\-\*]\s+/, '');
+                        return <li key={index} className="ml-4">{text}</li>;
+                      }
+                      
+                      if (line.match(/^\s*\d+\.\s+/)) {
+                        const text = line.replace(/^\s*\d+\.\s+/, '');
+                        return <li key={index} className="ml-4 list-decimal">{text}</li>;
+                      }
+                      
+                      // Regular paragraph
+                      return line ? <p key={index} className={index > 0 ? "mt-2" : ""}>{line}</p> : <br key={index} />;
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-500 text-center">
+                  <p>AI formatting not available for this transcription</p>
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         </CardContent>
         <CardFooter className="px-6 py-4 bg-gray-50 border-t flex justify-between">
           <div className="flex space-x-2">

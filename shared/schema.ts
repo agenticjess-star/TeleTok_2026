@@ -12,6 +12,8 @@ export const transcriptions = pgTable("transcriptions", {
   id: serial("id").primaryKey(),
   tiktok_url: text("tiktok_url").notNull(),
   transcription_text: text("transcription_text").notNull(),
+  formatted_text: text("formatted_text"),
+  video_type: text("video_type"),
   created_at: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -23,6 +25,8 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export const insertTranscriptionSchema = createInsertSchema(transcriptions).pick({
   tiktok_url: true,
   transcription_text: true,
+  formatted_text: true,
+  video_type: true,
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

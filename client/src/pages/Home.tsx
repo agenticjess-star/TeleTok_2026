@@ -8,18 +8,22 @@ import TranscriptionHistory from "@/components/TranscriptionHistory";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { transcribe } from "@/lib/transcription";
+import { transcribe, TranscriptionResponse } from "@/lib/transcription";
 
 export default function Home() {
   const [url, setUrl] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [transcriptionResult, setTranscriptionResult] = useState("");
+  const [formattedText, setFormattedText] = useState<string | null>(null);
+  const [videoType, setVideoType] = useState<string | null>(null);
   const queryClient = useQueryClient();
   
   const transcriptionMutation = useMutation({
     mutationFn: transcribe,
-    onSuccess: (data) => {
+    onSuccess: (data: TranscriptionResponse) => {
       setTranscriptionResult(data.text);
+      setFormattedText(data.formatted_text || null);
+      setVideoType(data.video_type || null);
       setErrorMessage("");
       console.log("Transcription completed successfully:", data);
       // Invalidate transcriptions query to refresh history
@@ -59,6 +63,8 @@ export default function Home() {
   const resetUI = () => {
     setUrl("");
     setTranscriptionResult("");
+    setFormattedText(null);
+    setVideoType(null);
     setErrorMessage("");
     transcriptionMutation.reset();
   };
@@ -93,7 +99,9 @@ export default function Home() {
                 
                 {transcriptionResult && (
                   <ResultContainer 
-                    transcriptionText={transcriptionResult} 
+                    transcriptionText={transcriptionResult}
+                    formattedText={formattedText}
+                    videoType={videoType}
                     onNewTranscription={resetUI} 
                   />
                 )}
