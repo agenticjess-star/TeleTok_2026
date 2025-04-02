@@ -4,8 +4,9 @@ import ResultContainer from "@/components/ResultContainer";
 import ErrorMessage from "@/components/ErrorMessage";
 import TipsCard from "@/components/TipsCard";
 import FAQSection from "@/components/FAQSection";
+import TranscriptionHistory from "@/components/TranscriptionHistory";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { transcribe } from "@/lib/transcription";
 
@@ -13,6 +14,7 @@ export default function Home() {
   const [url, setUrl] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [transcriptionResult, setTranscriptionResult] = useState("");
+  const queryClient = useQueryClient();
   
   const transcriptionMutation = useMutation({
     mutationFn: transcribe,
@@ -20,6 +22,8 @@ export default function Home() {
       setTranscriptionResult(data.text);
       setErrorMessage("");
       console.log("Transcription completed successfully:", data);
+      // Invalidate transcriptions query to refresh history
+      queryClient.invalidateQueries({ queryKey: ["/api/transcriptions"] });
     },
     onError: (error) => {
       console.error("Transcription error:", error);
@@ -59,38 +63,56 @@ export default function Home() {
     transcriptionMutation.reset();
   };
 
+  // Handler to set transcription from history
+  const handleSelectFromHistory = (text: string) => {
+    setTranscriptionResult(text);
+    setErrorMessage("");
+    // Reset mutation state but keep the result
+    transcriptionMutation.reset();
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="max-w-3xl mx-auto">
-        {/* Header Card */}
-        <div className="bg-white rounded-lg shadow-md overflow-hidden mb-6">
-          <div className="bg-primary py-4 px-6">
-            <h1 className="text-primary-foreground text-center text-2xl font-bold">TikTok Transcriber</h1>
+      <div className="max-w-6xl mx-auto">
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* Left Column - Main Form */}
+          <div className="lg:w-3/5">
+            {/* Header Card */}
+            <div className="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+              <div className="bg-primary py-4 px-6">
+                <h1 className="text-primary-foreground text-center text-2xl font-bold">TikTok Transcriber</h1>
+              </div>
+              
+              {/* Main Form Section */}
+              <div className="p-6">
+                <TranscriptionForm onSubmit={handleSubmit} />
+                
+                {transcriptionMutation.isPending && (
+                  <LoadingIndicator />
+                )}
+                
+                {transcriptionResult && (
+                  <ResultContainer 
+                    transcriptionText={transcriptionResult} 
+                    onNewTranscription={resetUI} 
+                  />
+                )}
+                
+                {errorMessage && (
+                  <ErrorMessage errorText={errorMessage} />
+                )}
+              </div>
+            </div>
+            
+            <TipsCard />
+            <FAQSection />
           </div>
           
-          {/* Main Form Section */}
-          <div className="p-6">
-            <TranscriptionForm onSubmit={handleSubmit} />
-            
-            {transcriptionMutation.isPending && (
-              <LoadingIndicator />
-            )}
-            
-            {transcriptionResult && (
-              <ResultContainer 
-                transcriptionText={transcriptionResult} 
-                onNewTranscription={resetUI} 
-              />
-            )}
-            
-            {errorMessage && (
-              <ErrorMessage errorText={errorMessage} />
-            )}
+          {/* Right Column - Transcription History */}
+          <div className="lg:w-2/5">
+            <TranscriptionHistory onSelectTranscription={handleSelectFromHistory} />
           </div>
         </div>
-        
-        <TipsCard />
-        <FAQSection />
       </div>
     </div>
   );

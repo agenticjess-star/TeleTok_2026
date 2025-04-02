@@ -12,6 +12,22 @@ import { AssemblyAI } from "assemblyai";
 const execAsync = promisify(exec);
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Get transcription history
+  app.get("/api/transcriptions", async (req: Request, res: Response) => {
+    try {
+      // Get limit from query parameters, default to 10 if not specified
+      const limit = parseInt(req.query.limit as string) || 10;
+      
+      // Get recent transcriptions
+      const transcriptions = await storage.getRecentTranscriptions(limit);
+      
+      return res.status(200).json({ transcriptions });
+    } catch (error) {
+      console.error("Failed to fetch transcription history:", error);
+      return res.status(500).json({ error: "Failed to fetch transcription history" });
+    }
+  });
+
   // Transcribe TikTok video route
   app.post("/api/transcribe", async (req: Request, res: Response) => {
     try {
