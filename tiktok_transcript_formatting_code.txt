@@ -1,0 +1,366 @@
+# TikTok Transcript Formatting - Relevant Code Files
+
+## server/ai-formatter.ts
+```typescript
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+interface FormattingResponse {
+  formatted_text: string;
+  video_type: string;
+}
+
+/**
+ * Uses Google's Gemini to analyze and format a transcript based on the content type
+ * @param transcriptionText The raw transcription text to format
+ * @param apiKey Google Gemini API key
+ * @returns A formatted version of the transcript with detected video type
+ */
+export async function formatTranscription(
+  transcriptionText: string,
+  apiKey: string
+): Promise<FormattingResponse> {
+  try {
+    if (!apiKey) {
+      throw new Error('Google Gemini API key is required');
+    }
+    
+    console.log("Sending transcript to Google Gemini for formatting");
+    
+    // Initialize the Gemini API
+    const genAI = new GoogleGenerativeAI(apiKey);
+    
+    // Create a model instance with the correct API version
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
+    
+    // Construct the system prompt
+    const prompt = `You are an AI assistant specializing in analyzing and formatting TikTok video transcripts.
+Your task is to:
+1. Determine the type of video content (e.g., "Top 10 List", "How-To Tutorial", "Product Review", "Story/Narrative", etc.)
+2. Format the raw transcript into a more readable, structured format appropriate for that content type.
+
+For example:
+- For "Top Lists": Create a numbered list with a title
+- For "How-To Videos": Create step-by-step instructions with a title
+- For "Reviews": Organize into sections (pros, cons, conclusion)
+- For "Recipes": Format as ingredients list and preparation steps
+- For "Stories/Personal Experiences": Format as a narrative with paragraph breaks
+
+Format the following TikTok video transcript: 
+${transcriptionText}
+
+Respond in JSON format with the following structure:
+{
+  "formatted_text": "The formatted transcript text",
+  "video_type": "The detected video type (e.g., 'How-To Tutorial', 'Top 10 List', etc.)"
+}`;
+    
+    // Call the Gemini API
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    const text = response.text();
+    
+    // Parse the response
+    try {
+      // Try to find JSON in the response
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      const jsonString = jsonMatch ? jsonMatch[0] : text;
+      const parsedContent = JSON.parse(jsonString);
+      
+      // Extract formatted text and video type
+      const formatted_text = parsedContent.formatted_text || parsedContent.formattedText || parsedContent.text;
+      const video_type = parsedContent.video_type || parsedContent.videoType || parsedContent.type || "Unknown";
+      
+      console.log(`Gemini detected video type: ${video_type}`);
+      
+      return {
+        formatted_text,
+        video_type
+      };
+    } catch (parseError) {
+      console.error("Failed to parse Gemini response:", parseError);
+      console.log("Raw response:", text);
+      
+      // If parsing fails, use the raw response text
+      return {
+        formatted_text: text,
+        video_type: "Unknown Format"
+      };
+    }
+  } catch (error) {
+    console.error("Error formatting transcription with Gemini:", error);
+    
+    // Provide more detailed error message
+    let errorMessage = "Error - Formatting Failed";
+    if (error instanceof Error) {
+      // Include part of the error message for debugging
+      errorMessage = `Error - ${error.message.substring(0, 50)}...`;
+      console.log("Detailed error:", error.message);
+      
+      // Check for specific error types
+      if (error.message.includes("404") || error.message.includes("Not Found")) {
+        console.log("This appears to be a model version issue. Check Gemini API version compatibility.");
+      } else if (error.message.includes("403") || error.message.includes("Forbidden")) {
+        console.log("This appears to be an authentication issue. Check API key permissions.");
+      }
+    }
+    
+    // Return the original text if formatting fails
+    return {
+      formatted_text: transcriptionText,
+      video_type: errorMessage
+    };
+  }
+}
+```
+
+## server/routes.ts (relevant section only)
+```typescript
+// Format the transcription with AI
+let formattedText = "";
+let videoType = "";
+try {
+  // Get the Gemini API key from environment variables
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  if (geminiApiKey) {
+    console.log("Formatting transcription with Google Gemini");
+    const formattingResult = await formatTranscription(transcriptionText, geminiApiKey);
+    formattedText = formattingResult.formatted_text;
+    videoType = formattingResult.video_type;
+    console.log(`Transcription formatted successfully. Detected video type: ${videoType}`);
+  } else {
+    console.log("Gemini API key not found, skipping formatting");
+  }
+} catch (formattingError) {
+  console.error("Error formatting transcription:", formattingError);
+  // Continue without formatted text if there's an error
+}
+
+// Store transcription in database
+try {
+  const savedTranscription = await storage.createTranscription({
+    tiktok_url: url,
+    transcription_text: transcriptionText,
+    formatted_text: formattedText || null,
+    video_type: videoType || null
+  });
+  console.log("Transcription saved to database with ID:", savedTranscription.id);
+} catch (storageError) {
+  console.error("Failed to store transcription:", storageError);
+  // Continue with the response even if storage fails
+}
+
+console.log("Sending successful transcription response");
+return res.status(200).json({ 
+  text: transcriptionText, 
+  url,
+  formatted_text: formattedText || null,
+  video_type: videoType || null
+});
+```
+
+## shared/schema.ts
+```typescript
+import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
+
+export const transcriptions = pgTable("transcriptions", {
+  id: serial("id").primaryKey(),
+  tiktok_url: text("tiktok_url").notNull(),
+  transcription_text: text("transcription_text").notNull(),
+  formatted_text: text("formatted_text"),
+  video_type: text("video_type"),
+  created_at: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+});
+
+export const insertTranscriptionSchema = createInsertSchema(transcriptions).pick({
+  tiktok_url: true,
+  transcription_text: true,
+  formatted_text: true,
+  video_type: true,
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+
+export type InsertTranscription = z.infer<typeof insertTranscriptionSchema>;
+export type Transcription = typeof transcriptions.$inferSelect;
+```
+
+## client/src/lib/transcription.ts
+```typescript
+import { apiRequest } from "@/lib/queryClient";
+
+export interface TranscriptionResponse {
+  text: string;
+  url: string;
+  formatted_text?: string | null;
+  video_type?: string | null;
+}
+
+export async function transcribe(url: string): Promise<TranscriptionResponse> {
+  const res = await apiRequest("POST", "/api/transcribe", { url });
+  return res.json();
+}
+```
+
+## client/src/pages/Home.tsx (relevant section only)
+```typescript
+const transcribeMutation = useMutation({
+  mutationFn: transcribe,
+  onSuccess: (data: TranscriptionResponse) => {
+    // Set both the original and formatted transcription text
+    setTranscriptionText(data.text);
+    setFormattedText(data.formatted_text || null);
+    setVideoType(data.video_type || null);
+    queryClient.invalidateQueries({ queryKey: ['/api/transcriptions'] });
+  },
+  onError: (error: Error) => {
+    // Handle errors with toast notification
+    toast({
+      title: "Transcription failed",
+      description: error.message || "Failed to transcribe video. Please try again.",
+      variant: "destructive",
+    });
+  },
+});
+
+const handleSubmit = (url: string) => {
+  if (!url) return;
+  
+  setTranscriptionText("");
+  setFormattedText(null);
+  setVideoType(null);
+  
+  toast({
+    title: "Transcribing video",
+    description: "This may take a moment...",
+  });
+  
+  transcribeMutation.mutate(url);
+};
+
+const handleNewTranscription = () => {
+  setTranscriptionText("");
+  setFormattedText(null);
+  setVideoType(null);
+};
+```
+
+## client/src/components/ResultContainer.tsx (relevant section only)
+```typescript
+interface ResultContainerProps {
+  transcriptionText: string;
+  formattedText?: string | null;
+  videoType?: string | null;
+  onNewTranscription: () => void;
+}
+
+export default function ResultContainer({
+  transcriptionText,
+  formattedText,
+  videoType,
+  onNewTranscription
+}: ResultContainerProps) {
+  const [activeTab, setActiveTab] = useState<string>("original");
+  
+  // Word count calculation
+  const wordCount = transcriptionText.split(/\s+/).filter(Boolean).length;
+  
+  // Get the active text based on the selected tab
+  const getActiveText = () => {
+    if (activeTab === "formatted" && formattedText) {
+      return formattedText;
+    }
+    return transcriptionText;
+  };
+  
+  return (
+    <div className="w-full max-w-4xl mx-auto bg-white rounded-lg shadow-md overflow-hidden">
+      <div className="p-4 border-b flex justify-between items-center">
+        <h2 className="text-lg font-semibold">Transcription Result</h2>
+        <div className="text-sm text-gray-500">{wordCount} words</div>
+        <Button 
+          variant="outline" 
+          className="ml-4" 
+          onClick={() => {
+            navigator.clipboard.writeText(getActiveText());
+            toast({
+              title: "Copied to clipboard",
+              description: "The transcription has been copied to your clipboard.",
+            });
+          }}
+        >
+          <Copy className="h-4 w-4 mr-2" />
+          Copy
+        </Button>
+      </div>
+      
+      {/* Tabs for switching between original and formatted text */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="original">
+            <FileText className="h-4 w-4 mr-2" />
+            Original
+          </TabsTrigger>
+          <TabsTrigger value="formatted" disabled={!formattedText}>
+            <FilePen className="h-4 w-4 mr-2" />
+            {videoType || "Formatted"}
+          </TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="original" className="p-4">
+          <div className="whitespace-pre-wrap">{transcriptionText}</div>
+        </TabsContent>
+        
+        <TabsContent value="formatted" className="p-4">
+          {formattedText ? (
+            <div className="whitespace-pre-wrap">{formattedText}</div>
+          ) : (
+            <div className="text-center py-6 text-gray-500">
+              <AlertCircle className="h-12 w-12 mx-auto mb-2 text-gray-400" />
+              <p>Formatting failed or not available</p>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+      
+      <div className="p-4 border-t flex justify-between">
+        <Button onClick={() => window.open(`https://www.tiktok.com/search?q=${encodeURIComponent(transcriptionText.substring(0, 30))}`, '_blank')} variant="outline">
+          <Share className="h-4 w-4 mr-2" />
+          Share
+        </Button>
+        <Button onClick={() => {
+          const blob = new Blob([getActiveText()], { type: 'text/plain' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `tiktok-transcript-${new Date().toISOString().split('T')[0]}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }} variant="outline">
+          <Download className="h-4 w-4 mr-2" />
+          Download
+        </Button>
+        <Button onClick={onNewTranscription}>
+          <RefreshCw className="h-4 w-4 mr-2" />
+          New Transcription
+        </Button>
+      </div>
+    </div>
+  );
+}
+```
