@@ -36,25 +36,35 @@ export async function formatTranscription(
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
     
     // Construct the system prompt with strict output formatting instructions
-    const prompt = `You are an AI assistant specializing in analyzing and formatting TikTok video transcripts.
+    const prompt = `You are an AI assistant specializing in analyzing, summarizing, and formatting TikTok video transcripts.
 
 Your task is to:
-1. Determine the type of video content (e.g., "Top 10 List", "How-To Tutorial", "Product Review", "Story/Narrative", etc.)
-2. Format the raw transcript into a more readable, structured format appropriate for that content type.
+1. Determine the type of video content (e.g., "Top 10 List", "How-To Tutorial", "Product Review", "Story/Narrative", "Educational", etc.)
+2. Extract and organize the KEY POINTS only into a concise, structured format appropriate for that content type.
+3. IMPORTANT: Do NOT simply reformat the entire transcript. Instead, identify and present ONLY the essential information.
 
-For example:
-- For "Top Lists": Create a numbered list with a title
-- For "How-To Videos": Create step-by-step instructions with a title
-- For "Reviews": Organize into sections (pros, cons, conclusion)
-- For "Recipes": Format as ingredients list and preparation steps
-- For "Stories/Personal Experiences": Format as a narrative with paragraph breaks
+Formatting guidelines by content type:
+- For "Top Lists": Create a numbered list with only the essential items and a clear title
+- For "How-To Videos": Create numbered step-by-step instructions (each step should be 1-2 sentences maximum)
+- For "Reviews": Extract only the key pros, cons, and conclusion (bullet points preferred)
+- For "Recipes": Concise ingredients list and abbreviated preparation steps
+- For "Educational": Extract 3-5 main teaching points or facts with a title
+- For "Stories/Personal Experiences": Create a 2-3 sentence summary followed by 2-4 key moments
+- For "Advice/Tips": Extract only the specific actionable advice as bullet points
 
-Format the following TikTok video transcript: 
+For ALL types:
+- Reduce length by at least 50% compared to the original transcript
+- Remove filler words, repetitions, and tangential content
+- Focus on actionable information or key insights
+- Include a brief, descriptive title at the top (e.g., "5 Tips for Better Sleep" or "Quick Chocolate Chip Cookie Recipe")
+- Use clear, concise language
+
+Analyze and format the following TikTok video transcript: 
 ${transcriptionText}
 
 IMPORTANT: Your response MUST be a valid JSON object with exactly these two fields:
 {
-  "formatted_text": "The formatted transcript text",
+  "formatted_text": "The concise, formatted key points from the transcript",
   "video_type": "The detected video type (e.g., 'How-To Tutorial', 'Top 10 List', etc.)"
 }
 
