@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
 interface FormattingResponse {
   formatted_text: string;
@@ -6,9 +6,9 @@ interface FormattingResponse {
 }
 
 /**
- * Uses OpenAI to analyze and format a transcript based on the content type
+ * Uses Google's Gemini to analyze and format a transcript based on the content type
  * @param transcriptionText The raw transcription text to format
- * @param apiKey OpenAI API key
+ * @param apiKey Google Gemini API key
  * @returns A formatted version of the transcript with detected video type
  */
 export async function formatTranscription(
@@ -17,19 +17,19 @@ export async function formatTranscription(
 ): Promise<FormattingResponse> {
   try {
     if (!apiKey) {
-      throw new Error('OpenAI API key is required');
+      throw new Error('Google Gemini API key is required');
     }
     
-    console.log("Sending transcript to OpenAI for formatting");
+    console.log("Sending transcript to Google Gemini for formatting");
     
-    // Set up OpenAI API request headers
-    const headers = {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`
-    };
+    // Initialize the Gemini API
+    const genAI = new GoogleGenerativeAI(apiKey);
+    
+    // Create a model instance
+    const model = genAI.getGenerativeModel({ model: "gemini-pro" });
     
     // Construct the system prompt
-    const systemPrompt = `You are an AI assistant specializing in analyzing and formatting TikTok video transcripts.
+    const prompt = `You are an AI assistant specializing in analyzing and formatting TikTok video transcripts.
 Your task is to:
 1. Determine the type of video content (e.g., "Top 10 List", "How-To Tutorial", "Product Review", "Story/Narrative", etc.)
 2. Format the raw transcript into a more readable, structured format appropriate for that content type.
@@ -41,68 +41,49 @@ For example:
 - For "Recipes": Format as ingredients list and preparation steps
 - For "Stories/Personal Experiences": Format as a narrative with paragraph breaks
 
-Provide your response as a cleanly formatted text that matches the content. Always include appropriate line breaks, numbering, bullet points, or section headers as needed.`;
+Format the following TikTok video transcript: 
+${transcriptionText}
+
+Respond in JSON format with the following structure:
+{
+  "formatted_text": "The formatted transcript text",
+  "video_type": "The detected video type (e.g., 'How-To Tutorial', 'Top 10 List', etc.)"
+}`;
     
-    // Construct the request body
-    const requestBody = {
-      model: "gpt-3.5-turbo",
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt
-        },
-        {
-          role: "user", 
-          content: `Format this TikTok video transcript: ${transcriptionText}`
-        }
-      ],
-      temperature: 0.7,
-      response_format: { type: "json_object" },
-      max_tokens: 1000
-    };
+    // Call the Gemini API
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    const text = response.text();
     
-    // Make the API request to OpenAI
-    const response = await axios.post(
-      'https://api.openai.com/v1/chat/completions',
-      requestBody,
-      { headers }
-    );
-    
-    // Extract the assistant's response
-    if (response.data && 
-        response.data.choices && 
-        response.data.choices.length > 0 && 
-        response.data.choices[0].message) {
+    // Parse the response
+    try {
+      // Try to find JSON in the response
+      const jsonMatch = text.match(/\{[\s\S]*\}/);
+      const jsonString = jsonMatch ? jsonMatch[0] : text;
+      const parsedContent = JSON.parse(jsonString);
       
-      // Parse the response
-      try {
-        const content = response.data.choices[0].message.content;
-        const parsedContent = JSON.parse(content);
-        
-        // Extract formatted text and video type
-        const formatted_text = parsedContent.formatted_text || parsedContent.formattedText || parsedContent.text;
-        const video_type = parsedContent.video_type || parsedContent.videoType || parsedContent.type || "Unknown";
-        
-        console.log(`OpenAI detected video type: ${video_type}`);
-        
-        return {
-          formatted_text,
-          video_type
-        };
-      } catch (parseError) {
-        console.error("Failed to parse OpenAI response:", parseError);
-        // If parsing fails, use the raw content
-        const rawContent = response.data.choices[0].message.content;
-        return {
-          formatted_text: rawContent,
-          video_type: "Unknown"
-        };
-      }
-    } else {
-      throw new Error("Invalid response structure from OpenAI");
+      // Extract formatted text and video type
+      const formatted_text = parsedContent.formatted_text || parsedContent.formattedText || parsedContent.text;
+      const video_type = parsedContent.video_type || parsedContent.videoType || parsedContent.type || "Unknown";
+      
+      console.log(`Gemini detected video type: ${video_type}`);
+      
+      return {
+        formatted_text,
+        video_type
+      };
+    } catch (parseError) {
+      console.error("Failed to parse Gemini response:", parseError);
+      console.log("Raw response:", text);
+      
+      // If parsing fails, use the raw response text
+      return {
+        formatted_text: text,
+        video_type: "Unknown Format"
+      };
     }
   } catch (error) {
-    console.error("Error formatting transcription with OpenAI:", error);
+    console.error("Error formatting transcription with Gemini:", error);
     
     // Return the original text if formatting fails
     return {

@@ -95,16 +95,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let formattedText = "";
       let videoType = "";
       try {
-        // Get the OpenAI API key from environment variables
-        const openaiApiKey = process.env.OPENAI_API_KEY;
-        if (openaiApiKey) {
-          console.log("Formatting transcription with OpenAI");
-          const formattingResult = await formatTranscription(transcriptionText, openaiApiKey);
+        // Get the Gemini API key from environment variables
+        const geminiApiKey = process.env.GEMINI_API_KEY;
+        if (geminiApiKey) {
+          console.log("Formatting transcription with Google Gemini");
+          const formattingResult = await formatTranscription(transcriptionText, geminiApiKey);
           formattedText = formattingResult.formatted_text;
           videoType = formattingResult.video_type;
           console.log(`Transcription formatted successfully. Detected video type: ${videoType}`);
         } else {
-          console.log("OpenAI API key not found, skipping formatting");
+          console.log("Gemini API key not found, skipping formatting");
         }
       } catch (formattingError) {
         console.error("Error formatting transcription:", formattingError);
