@@ -1,0 +1,113 @@
+{
+  "project_overview_and_context": {
+    "description": "TikTok Transcription Web App that allows users to transcribe TikTok videos by providing a URL",
+    "target_audience": "Content creators, researchers, and anyone who needs text transcripts of TikTok videos",
+    "current_status": "Core functionality completed: users can input TikTok URLs, download videos, extract audio, transcribe with AssemblyAI, and view transcription history",
+    "context_summary": "Built using React for frontend and Express for backend. Uses AssemblyAI for high-quality speech-to-text transcription. Uses yt-dlp for TikTok video downloading and ffmpeg for audio extraction. In-memory storage is used for MVP before implementing a database solution."
+  },
+
+  "current_features": [
+    {
+      "name": "TikTok URL Input",
+      "description": "Form for submitting TikTok URLs for transcription"
+    },
+    {
+      "name": "Video Processing",
+      "description": "Downloads TikTok videos, extracts audio, and cleans up temporary files"
+    },
+    {
+      "name": "AssemblyAI Transcription",
+      "description": "Uses AssemblyAI API to transcribe audio into text"
+    },
+    {
+      "name": "Transcription Display",
+      "description": "Shows transcription results with copy functionality"
+    },
+    {
+      "name": "Transcription History",
+      "description": "Displays past transcriptions with ability to reuse or copy them"
+    },
+    {
+      "name": "Error Handling",
+      "description": "Comprehensive error handling for API requests, video downloading, and transcription"
+    }
+  ],
+
+  "implementation_details": [
+    {
+      "feature": "TikTok URL Input",
+      "implementation": "React form with validation for TikTok URL formats",
+      "files_involved": ["TranscriptionForm.tsx", "Home.tsx"]
+    },
+    {
+      "feature": "Video Processing",
+      "implementation": "yt-dlp for video downloading, ffmpeg for audio extraction",
+      "files_involved": ["routes.ts"]
+    },
+    {
+      "feature": "AssemblyAI Transcription",
+      "implementation": "AssemblyAI SDK with error handling and retries",
+      "files_involved": ["routes.ts", "transcription.ts"]
+    },
+    {
+      "feature": "Transcription Display",
+      "implementation": "React component for displaying results",
+      "files_involved": ["ResultContainer.tsx"]
+    },
+    {
+      "feature": "Transcription History",
+      "implementation": "In-memory storage with API endpoint for retrieval",
+      "files_involved": ["TranscriptionHistory.tsx", "storage.ts", "routes.ts"]
+    },
+    {
+      "feature": "Error Handling",
+      "implementation": "Try-catch blocks with detailed error messages",
+      "files_involved": ["routes.ts", "Home.tsx", "ErrorMessage.tsx"]
+    }
+  ],
+
+  "technology_stack": {
+    "frontend": [
+      "React",
+      "TypeScript",
+      "TanStack Query",
+      "shadcn/ui components",
+      "Tailwind CSS"
+    ],
+    "backend": [
+      "Express.js",
+      "TypeScript",
+      "AssemblyAI SDK",
+      "yt-dlp (system dependency)",
+      "ffmpeg (system dependency)"
+    ],
+    "data": [
+      "In-memory storage (as an MVP solution)",
+      "Drizzle ORM (schema defined but not using database yet)"
+    ]
+  },
+
+  "key_challenges_resolved": [
+    "TikTok URL validation to support various URL formats",
+    "Video downloading using yt-dlp with reliable error handling",
+    "Audio extraction with ffmpeg fallback approaches",
+    "Proper cleanup of temporary files",
+    "Integration with AssemblyAI SDK with proper error handling"
+  ],
+
+  "pending_enhancements": [
+    "User authentication",
+    "Persistent database integration",
+    "Additional design improvements",
+    "Language selection for transcriptions",
+    "Ability to save favorite transcriptions"
+  ],
+
+  "environment_setup": {
+    "required_secrets": ["ASSEMBLYAI_API_KEY"],
+    "system_dependencies": [
+      "yt-dlp - for downloading TikTok videos",
+      "ffmpeg - for extracting audio from videos"
+    ]
+  }
+}
