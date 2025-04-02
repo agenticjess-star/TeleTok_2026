@@ -19,9 +19,31 @@ export default function Home() {
     onSuccess: (data) => {
       setTranscriptionResult(data.text);
       setErrorMessage("");
+      console.log("Transcription completed successfully:", data);
     },
     onError: (error) => {
-      setErrorMessage(error instanceof Error ? error.message : "An unknown error occurred");
+      console.error("Transcription error:", error);
+      
+      // Extract more detailed error message if possible
+      let errorMsg = "An unknown error occurred during transcription";
+      
+      if (error instanceof Error) {
+        errorMsg = error.message;
+      }
+      
+      // Check if error response has more details
+      try {
+        if ('cause' in error && error.cause && typeof error.cause === 'object') {
+          const cause = error.cause as any;
+          if (cause.data && cause.data.error) {
+            errorMsg = cause.data.error;
+          }
+        }
+      } catch (parseError) {
+        console.error("Error parsing error details:", parseError);
+      }
+      
+      setErrorMessage(errorMsg);
     }
   });
   

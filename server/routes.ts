@@ -15,60 +15,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Transcribe TikTok video route
   app.post("/api/transcribe", async (req: Request, res: Response) => {
     try {
+      console.log("Transcription request received:", { body: req.body });
       const { url } = req.body;
 
       if (!url) {
+        console.log("Error: URL is required");
         return res.status(400).json({ error: "URL is required" });
       }
 
-      // Validate TikTok URL
-      const tiktokRegex = /https?:\/\/(www\.|vm\.)?tiktok\.com\/.+/i;
+      // Validate TikTok URL - accept a wide range of TikTok URL formats
+      const tiktokRegex = /https?:\/\/(www\.|vm\.)?tiktok\.com\/(@?[\w.-]+\/?(video\/\d+)?|[\w]+\/|v\/[\w]+)/i;
       if (!tiktokRegex.test(url)) {
-        return res.status(400).json({ error: "Invalid TikTok URL format" });
+        console.log("Error: Invalid TikTok URL format:", url);
+        return res.status(400).json({ error: "Invalid TikTok URL format. Please use the direct link from TikTok's share button." });
       }
+      
+      console.log("Valid TikTok URL format detected:", url);
 
       // Get the AssemblyAI API key from environment variables
       const assemblyApiKey = process.env.ASSEMBLYAI_API_KEY;
       if (!assemblyApiKey) {
+        console.log("Error: AssemblyAI API key is not configured. Please check environment variables.");
         return res.status(500).json({ error: "AssemblyAI API key is not configured" });
       }
+      console.log("AssemblyAI API key found");
 
       // Download TikTok video and extract audio
+      console.log("Downloading TikTok video:", url);
       const videoPath = await downloadTikTokVideo(url);
       if (!videoPath) {
+        console.log("Error: Failed to download TikTok video");
         return res.status(500).json({ error: "Failed to download TikTok video" });
       }
+      console.log("Video downloaded successfully to:", videoPath);
 
       // Extract audio from video
+      console.log("Extracting audio from video");
       const audioPath = await extractAudioFromVideo(videoPath);
       if (!audioPath) {
+        console.log("Error: Failed to extract audio from video");
+        fs.existsSync(videoPath) && fs.unlinkSync(videoPath); // Clean up video file if extraction fails
         return res.status(500).json({ error: "Failed to extract audio from video" });
       }
+      console.log("Audio extracted successfully to:", audioPath);
 
       // Transcribe audio using AssemblyAI
+      console.log("Transcribing audio with AssemblyAI");
       const transcriptionText = await transcribeAudio(audioPath, assemblyApiKey);
+      console.log("Transcription completed successfully");
 
       // Clean up temporary files
-      fs.unlinkSync(videoPath);
-      fs.unlinkSync(audioPath);
+      try {
+        fs.existsSync(videoPath) && fs.unlinkSync(videoPath);
+        fs.existsSync(audioPath) && fs.unlinkSync(audioPath);
+        console.log("Temporary files cleaned up");
+      } catch (cleanupError) {
+        console.error("Error cleaning up temporary files:", cleanupError);
+        // Continue despite cleanup errors
+      }
 
       // Store transcription in database
       try {
-        await storage.createTranscription({
+        const savedTranscription = await storage.createTranscription({
           tiktok_url: url,
           transcription_text: transcriptionText,
         });
-      } catch (error) {
-        console.error("Failed to store transcription:", error);
+        console.log("Transcription saved to database with ID:", savedTranscription.id);
+      } catch (storageError) {
+        console.error("Failed to store transcription:", storageError);
         // Continue with the response even if storage fails
       }
 
+      console.log("Sending successful transcription response");
       return res.status(200).json({ text: transcriptionText, url });
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to transcribe video";
       console.error("Transcription error:", error);
-      return res.status(500).json({ 
-        error: error instanceof Error ? error.message : "Failed to transcribe video" 
-      });
+      return res.status(500).json({ error: errorMessage });
     }
   });
 
@@ -78,65 +101,168 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 async function downloadTikTokVideo(tiktokUrl: string): Promise<string> {
   try {
+    // Clean and validate the URL before proceeding
+    // Remove any query parameters and fragments that might cause issues
+    const cleanUrl = tiktokUrl.split('?')[0].split('#')[0];
+    
+    // Make sure URL is properly encoded
+    const encodedUrl = encodeURI(cleanUrl);
+    
+    console.log(`Original URL: ${tiktokUrl}`);
+    console.log(`Cleaned URL: ${cleanUrl}`);
+    console.log(`Encoded URL: ${encodedUrl}`);
+    
+    // Create unique file for this download
+    const timestamp = Date.now();
     const tempDir = os.tmpdir();
-    const outputPath = path.join(tempDir, `tiktok_${Date.now()}.mp4`);
+    const outputPath = path.join(tempDir, `tiktok_${timestamp}.mp4`);
     
-    // Using yt-dlp to download TikTok videos (it handles TikTok's protections)
-    await execAsync(`yt-dlp -o "${outputPath}" "${tiktokUrl}"`);
+    console.log(`Attempting to download video from: ${encodedUrl}`);
+    console.log(`Download destination: ${outputPath}`);
     
-    if (fs.existsSync(outputPath)) {
-      return outputPath;
+    // Using yt-dlp to download TikTok videos with more options for reliability
+    // --no-check-certificate: Skip HTTPS certificate validation
+    // --no-warnings: Don't show warnings
+    // -q: Quiet mode (less output)
+    // --force-ipv4: Force IPv4 connection to avoid IPv6 issues
+    // --no-playlist: Download only the video, even if URL points to a playlist
+    try {
+      const downloadCommand = `yt-dlp --no-check-certificate --no-warnings -q --force-ipv4 --no-playlist -o "${outputPath}" "${encodedUrl}"`;
+      console.log(`Running download command: ${downloadCommand}`);
+      await execAsync(downloadCommand);
+    } catch (downloadError) {
+      console.error("Initial download attempt failed:", downloadError);
+      
+      // Try an alternative approach if the first one fails
+      console.log("Trying alternative download approach...");
+      const altCommand = `yt-dlp --format "best[ext=mp4]" --force-ipv4 -o "${outputPath}" "${encodedUrl}"`;
+      console.log(`Running alternative command: ${altCommand}`);
+      await execAsync(altCommand);
     }
-    throw new Error("Failed to download video");
+    
+    // Verify the file exists and has a non-zero size
+    if (fs.existsSync(outputPath)) {
+      const stats = fs.statSync(outputPath);
+      if (stats.size > 0) {
+        console.log(`Download successful. File size: ${stats.size} bytes`);
+        return outputPath;
+      } else {
+        console.error("Downloaded file exists but is empty");
+        fs.unlinkSync(outputPath); // Remove empty file
+      }
+    }
+    
+    throw new Error("Failed to download video or video file is empty");
   } catch (error) {
     console.error("Error downloading TikTok video:", error);
-    throw new Error("Failed to download TikTok video");
+    throw new Error(`Failed to download TikTok video: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
 async function extractAudioFromVideo(videoPath: string): Promise<string> {
   try {
     const tempDir = os.tmpdir();
-    const outputPath = path.join(tempDir, `audio_${Date.now()}.mp3`);
+    const timestamp = Date.now();
+    const outputPath = path.join(tempDir, `audio_${timestamp}.mp3`);
     
-    // Using ffmpeg to extract audio
-    await execAsync(`ffmpeg -i "${videoPath}" -q:a 0 -map a "${outputPath}"`);
+    console.log(`Extracting audio from video: ${videoPath}`);
+    console.log(`Audio output path: ${outputPath}`);
     
-    if (fs.existsSync(outputPath)) {
-      return outputPath;
+    // Using ffmpeg to extract audio with better error handling
+    try {
+      // First attempt with standard options
+      const ffmpegCommand = `ffmpeg -i "${videoPath}" -q:a 0 -map a "${outputPath}" -y`;
+      console.log(`Running ffmpeg command: ${ffmpegCommand}`);
+      await execAsync(ffmpegCommand);
+    } catch (extractError) {
+      console.error("Initial audio extraction failed:", extractError);
+      
+      // Second attempt with different options
+      console.log("Trying alternative audio extraction approach...");
+      const altFfmpegCommand = `ffmpeg -i "${videoPath}" -vn -acodec libmp3lame -q:a 2 "${outputPath}" -y`;
+      console.log(`Running alternative ffmpeg command: ${altFfmpegCommand}`);
+      await execAsync(altFfmpegCommand);
     }
-    throw new Error("Failed to extract audio");
+    
+    // Verify the audio file exists and has a non-zero size
+    if (fs.existsSync(outputPath)) {
+      const stats = fs.statSync(outputPath);
+      if (stats.size > 0) {
+        console.log(`Audio extraction successful. File size: ${stats.size} bytes`);
+        return outputPath;
+      } else {
+        console.error("Extracted audio file exists but is empty");
+        fs.unlinkSync(outputPath); // Remove empty file
+      }
+    }
+    
+    throw new Error("Failed to extract audio or audio file is empty");
   } catch (error) {
     console.error("Error extracting audio:", error);
-    throw new Error("Failed to extract audio from video");
+    throw new Error(`Failed to extract audio from video: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
 async function transcribeAudio(audioPath: string, apiKey: string): Promise<string> {
   try {
-    // Create AssemblyAI client
+    console.log("Creating AssemblyAI client with API key");
+    // Create AssemblyAI client with the provided API key
     const client = new AssemblyAI({ apiKey });
     
-    // Read audio file as buffer
-    const audioBuffer = fs.readFileSync(audioPath);
+    // Check audio file details
+    const fileStats = fs.statSync(audioPath);
+    console.log(`Audio file size: ${fileStats.size} bytes`);
     
-    // Upload the audio file
-    const uploadResponse = await client.transcripts.upload(audioBuffer);
+    console.log("Starting transcription process");
     
-    // Start transcription
-    const transcript = await client.transcripts.transcribe({
-      audio: uploadResponse.upload_url,
-      language_code: "en_us"
-    });
-    
-    // Check if transcription was successful
-    if (transcript.status === "completed" && transcript.text) {
-      return transcript.text;
-    } else {
-      throw new Error("Transcription failed or returned empty text");
+    // Based on the AssemblyAI v4.9.0 documentation, we can pass the file path directly
+    // This simplifies the process as the SDK handles file reading and uploading
+    try {
+      console.log(`Transcribing audio file from path: ${audioPath}`);
+      const transcript = await client.transcripts.transcribe({
+        audio: audioPath,  // Pass the file path directly
+        language_code: "en_us"
+      });
+      
+      console.log(`Transcription completed with status: ${transcript.status}`);
+      
+      if (transcript.status === "completed" && transcript.text) {
+        console.log(`Transcription successful, length: ${transcript.text.length} characters`);
+        return transcript.text;
+      } else if (transcript.status === "error") {
+        console.error("Transcription error:", transcript.error);
+        throw new Error(`AssemblyAI transcription error: ${transcript.error || 'Unknown error'}`);
+      } else {
+        console.error("Transcription failed or returned empty text", transcript);
+        throw new Error("Transcription failed or returned empty text");
+      }
+    } catch (pathError) {
+      // If path-based transcription fails, try with buffer
+      console.error("Path-based transcription failed, trying with buffer:", pathError);
+      
+      // Read the file into a buffer
+      console.log("Reading audio file into buffer");
+      const audioBuffer = fs.readFileSync(audioPath);
+      
+      // Transcribe using the buffer directly
+      console.log("Transcribing with audio buffer");
+      const transcript = await client.transcripts.transcribe({
+        audio: audioBuffer,
+        language_code: "en_us"
+      });
+      
+      console.log(`Buffer transcription completed with status: ${transcript.status}`);
+      
+      if (transcript.status === "completed" && transcript.text) {
+        console.log(`Transcription successful, length: ${transcript.text.length} characters`);
+        return transcript.text;
+      } else {
+        console.error("Buffer transcription failed or returned empty text", transcript);
+        throw new Error("Transcription failed or returned empty text");
+      }
     }
   } catch (error) {
     console.error("Error transcribing audio with AssemblyAI:", error);
-    throw new Error("Failed to transcribe audio");
+    throw new Error(`Failed to transcribe audio: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
