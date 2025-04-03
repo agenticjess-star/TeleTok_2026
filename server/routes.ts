@@ -98,6 +98,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let formattedText = "";
       let videoType = "";
       let keyTakeaway = "";
+      let contentTags: string[] = [];
+      let contentTitle = "";
       try {
         // Get the Gemini API key from environment variables
         const geminiApiKey = process.env.GEMINI_API_KEY;
@@ -109,6 +111,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             formattedText = formattingResult.formatted_text;
             videoType = formattingResult.video_type;
             keyTakeaway = formattingResult.key_takeaway || "";
+            contentTags = formattingResult.content_tags || [];
+            contentTitle = formattingResult.content_title || "";
             console.log(`Transcription formatted successfully. Detected video type: ${videoType}`);
             
             // Validate the returned formatting
@@ -117,6 +121,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               const fallbackResult = fallbackFormatTranscription(transcriptionText);
               formattedText = fallbackResult.formatted_text;
               videoType = fallbackResult.video_type + " (Fallback)";
+              keyTakeaway = fallbackResult.key_takeaway || "";
+              contentTags = fallbackResult.content_tags || [];
+              contentTitle = fallbackResult.content_title || "";
             }
           } catch (aiError) {
             console.error("AI formatting error:", aiError);
@@ -124,18 +131,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const fallbackResult = fallbackFormatTranscription(transcriptionText);
             formattedText = fallbackResult.formatted_text;
             videoType = fallbackResult.video_type + " (Fallback)";
+            keyTakeaway = fallbackResult.key_takeaway || "";
+            contentTags = fallbackResult.content_tags || [];
+            contentTitle = fallbackResult.content_title || "";
           }
         } else {
           console.log("Gemini API key not found, using local formatter");
           const fallbackResult = fallbackFormatTranscription(transcriptionText);
           formattedText = fallbackResult.formatted_text;
           videoType = fallbackResult.video_type + " (Local)";
+          keyTakeaway = fallbackResult.key_takeaway || "";
+          contentTags = fallbackResult.content_tags || [];
+          contentTitle = fallbackResult.content_title || "";
         }
       } catch (formattingError) {
         console.error("Error in transcription formatting process:", formattingError);
         // Use original text if all formatting fails
         formattedText = transcriptionText;
         videoType = "Formatting Error";
+        keyTakeaway = "Unable to format transcript";
+        contentTags = ["Error"];
+        contentTitle = "Formatting Error";
       }
 
       // Store transcription in database
@@ -145,7 +161,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           transcription_text: transcriptionText,
           formatted_text: formattedText || null,
           video_type: videoType || null,
-          key_takeaway: keyTakeaway || null
+          key_takeaway: keyTakeaway || null,
+          content_tags: contentTags || [],
+          content_title: contentTitle || null
         });
         console.log("Transcription saved to database with ID:", savedTranscription.id);
       } catch (storageError) {
@@ -159,7 +177,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         url,
         formatted_text: formattedText || null,
         video_type: videoType || null,
-        key_takeaway: keyTakeaway || null
+        key_takeaway: keyTakeaway || null,
+        content_tags: contentTags || [],
+        content_title: contentTitle || null
       });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to transcribe video";

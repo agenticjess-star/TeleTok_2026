@@ -10,6 +10,8 @@ interface ResultContainerProps {
   formattedText?: string | null;
   videoType?: string | null;
   keyTakeaway?: string | null;
+  contentTags?: string[] | null;
+  contentTitle?: string | null;
   onNewTranscription: () => void;
 }
 
@@ -18,6 +20,8 @@ export default function ResultContainer({
   formattedText,
   videoType,
   keyTakeaway,
+  contentTags,
+  contentTitle,
   onNewTranscription
 }: ResultContainerProps) {
   const [copied, setCopied] = useState(false);
@@ -269,10 +273,39 @@ export default function ResultContainer({
             <TabsContent value="formatted" className="mt-4">
               {processedFormattedText ? (
                 <div>
+                  {contentTitle && (
+                    <div className="bg-gray-100 p-3 rounded-md border border-gray-200 text-gray-900 mb-3">
+                      <h3 className="text-base font-medium">{contentTitle}</h3>
+                    </div>
+                  )}
+                  
                   {keyTakeaway && (
                     <div className="bg-blue-50 p-4 rounded-md border border-blue-100 text-blue-900 mb-4">
                       <h3 className="text-sm font-medium mb-1">Key Takeaway:</h3>
                       <p className="text-sm">{keyTakeaway}</p>
+                    </div>
+                  )}
+                  
+                  {contentTags && contentTags.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      {contentTags.map((tag, index) => {
+                        // Assign different colors to different tag positions
+                        const tagColors = [
+                          "bg-purple-100 text-purple-800 border-purple-200",
+                          "bg-green-100 text-green-800 border-green-200",
+                          "bg-amber-100 text-amber-800 border-amber-200"
+                        ];
+                        const colorClass = tagColors[index % tagColors.length];
+                        
+                        return (
+                          <span 
+                            key={index} 
+                            className={`px-2.5 py-0.5 rounded-full text-xs border ${colorClass}`}
+                          >
+                            {tag}
+                          </span>
+                        );
+                      })}
                     </div>
                   )}
                   <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">

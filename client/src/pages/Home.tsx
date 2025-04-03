@@ -17,6 +17,8 @@ export default function Home() {
   const [formattedText, setFormattedText] = useState<string | null>(null);
   const [videoType, setVideoType] = useState<string | null>(null);
   const [keyTakeaway, setKeyTakeaway] = useState<string | null>(null);
+  const [contentTags, setContentTags] = useState<string[] | null>(null);
+  const [contentTitle, setContentTitle] = useState<string | null>(null);
   const queryClient = useQueryClient();
   
   const transcriptionMutation = useMutation({
@@ -26,6 +28,8 @@ export default function Home() {
       setFormattedText(data.formatted_text || null);
       setVideoType(data.video_type || null);
       setKeyTakeaway(data.key_takeaway || null);
+      setContentTags(data.content_tags || null);
+      setContentTitle(data.content_title || null);
       setErrorMessage("");
       console.log("Transcription completed successfully:", data);
       // Invalidate transcriptions query to refresh history
@@ -68,6 +72,8 @@ export default function Home() {
     setFormattedText(null);
     setVideoType(null);
     setKeyTakeaway(null);
+    setContentTags(null);
+    setContentTitle(null);
     setErrorMessage("");
     transcriptionMutation.reset();
   };
@@ -106,6 +112,8 @@ export default function Home() {
                     formattedText={formattedText}
                     videoType={videoType}
                     keyTakeaway={keyTakeaway}
+                    contentTags={contentTags}
+                    contentTitle={contentTitle}
                     onNewTranscription={resetUI} 
                   />
                 )}

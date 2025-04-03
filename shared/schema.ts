@@ -15,6 +15,8 @@ export const transcriptions = pgTable("transcriptions", {
   formatted_text: text("formatted_text"),
   video_type: text("video_type"),
   key_takeaway: text("key_takeaway"),
+  content_tags: text("content_tags").array(),
+  content_title: text("content_title"),
   created_at: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -29,6 +31,8 @@ export const insertTranscriptionSchema = createInsertSchema(transcriptions).pick
   formatted_text: true,
   video_type: true,
   key_takeaway: true,
+  content_tags: true,
+  content_title: true,
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

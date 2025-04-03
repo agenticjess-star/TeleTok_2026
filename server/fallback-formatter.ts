@@ -6,12 +6,16 @@ export function fallbackFormatTranscription(transcriptionText: string): {
   formatted_text: string; 
   video_type: string;
   key_takeaway?: string;
+  content_tags?: string[];
+  content_title?: string;
 } {
   if (!transcriptionText || transcriptionText.trim() === '') {
     return {
       formatted_text: '',
       video_type: 'Empty Transcript',
-      key_takeaway: ''
+      key_takeaway: '',
+      content_tags: ['Empty'],
+      content_title: 'Empty Transcript'
     };
   }
 
@@ -242,9 +246,68 @@ export function fallbackFormatTranscription(transcriptionText: string): {
     keyTakeaway = summarySentences[0].trim();
   }
 
+  // Extract content title from the first heading
+  let contentTitle = "";
+  const headingMatch = formattedText.match(/# (.*?)(?:\n|$)/);
+  if (headingMatch && headingMatch[1]) {
+    contentTitle = headingMatch[1].trim();
+  } else {
+    contentTitle = videoType;
+  }
+  
+  // Generate content tags based on video type
+  let contentTags: string[] = [];
+  
+  // Primary tag is based on content type
+  if (videoType.includes('List')) {
+    contentTags.push('List');
+  } else if (videoType.includes('Tutorial') || videoType.includes('How-To')) {
+    contentTags.push('Tutorial');
+  } else if (videoType.includes('Review')) {
+    contentTags.push('Review');
+  } else if (videoType.includes('Story')) {
+    contentTags.push('Story');
+  } else if (videoType.includes('Educational')) {
+    contentTags.push('Educational');
+  } else if (videoType.includes('Advice') || videoType.includes('Tips')) {
+    contentTags.push('Advice');
+  } else {
+    contentTags.push('General');
+  }
+  
+  // Add a secondary tag based on content
+  const lowerText = cleanText.toLowerCase();
+  if (lowerText.includes('beauty') || lowerText.includes('skincare') || lowerText.includes('makeup')) {
+    contentTags.push('Beauty');
+  } else if (lowerText.includes('food') || lowerText.includes('recipe') || lowerText.includes('cook')) {
+    contentTags.push('Food');
+  } else if (lowerText.includes('tech') || lowerText.includes('phone') || lowerText.includes('computer')) {
+    contentTags.push('Tech');
+  } else if (lowerText.includes('finance') || lowerText.includes('money') || lowerText.includes('budget')) {
+    contentTags.push('Finance');
+  } else if (lowerText.includes('fitness') || lowerText.includes('workout') || lowerText.includes('exercise')) {
+    contentTags.push('Fitness');
+  }
+  
+  // Only add a third tag if we detect a specific characteristic
+  if (lowerText.includes('quick') || lowerText.includes('fast') || lowerText.includes('easy')) {
+    contentTags.push('Quick');
+  } else if (lowerText.includes('detailed') || lowerText.includes('complete') || lowerText.includes('comprehensive')) {
+    contentTags.push('Detailed');
+  } else if (lowerText.includes('beginner') || lowerText.includes('start')) {
+    contentTags.push('Beginner');
+  } else if (lowerText.includes('advanced') || lowerText.includes('expert') || lowerText.includes('pro')) {
+    contentTags.push('Advanced');
+  }
+  
+  // Limit to 3 tags maximum
+  contentTags = contentTags.slice(0, 3);
+
   return {
     formatted_text: formattedText,
     video_type: videoType,
-    key_takeaway: keyTakeaway
+    key_takeaway: keyTakeaway,
+    content_tags: contentTags,
+    content_title: contentTitle
   };
 }

@@ -4,6 +4,8 @@ interface FormattingResponse {
   formatted_text: string;
   video_type: string;
   key_takeaway?: string;
+  content_tags?: string[];
+  content_title?: string;
 }
 
 /**
@@ -38,52 +40,41 @@ export async function formatTranscription(
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
     
     // Construct the system prompt with strict output formatting instructions
-    const prompt = `You are an expert content analyzer specializing in TikTok video transcripts. Your goal is to transform raw transcripts into highly valuable, structured summaries that users can quickly digest, search, and reference - similar to SparkNotes for TikTok content.
+    const prompt = `You are an advanced AI designed to process and format TikTok video transcripts into valuable, searchable, and reusable reference material. Your task is to analyze the provided TikTok transcript and transform it into an optimized output that delivers maximum value with minimum fluff.
 
-PROCESS:
-1. ANALYZE: First, carefully analyze the transcript to identify:
-   - The primary content category (e.g., Tutorial, List, Review, Story, Educational, Advice, Recipe, etc.)
-   - The specific subcategory (e.g., "Skincare Tutorial" not just "Tutorial")
-   - The creator's main objective or value proposition
+1. Content Recognition: Identify the content type based on keywords and structural patterns. Possible types include:
+   • Tutorials/How-Tos (e.g., indicated by "how to," "step-by-step")
+   • Recipes (e.g., indicated by "recipe," "ingredients")
+   • Product Recommendations (e.g., indicated by product names, "review")
+   • Life Hacks (e.g., indicated by "hack," "tip")
+   • Entertainment/Memes (e.g., humor, skits, reactions)
+   • Educational (e.g., facts, explanations, lessons)
+   • Other (default to brief descriptor if no clear informational value)
 
-2. STRUCTURE: Then, create a logical structure based on the content type:
-   - Tutorials → Clear, numbered steps with required materials at top
-   - Lists → Ranked or categorized items with clear headers
-   - Reviews → Product details, key pros/cons, verdict, alternatives
-   - Educational → Core concepts, key facts, and practical applications
-   - Advice → Problem definition, solution framework, and actionable takeaways
-   - Stories → Setting, key events, conclusion, and lesson/takeaway
-   - Recipes → Ingredients, prep time, clear steps, and pro tips
+2. Value Extraction: Extract only the essential information that users would save or reference, removing filler content (e.g., casual banter, repeated phrases) while preserving the exact wording of critical elements. For funny/meme videos, capture just the essence (1 sentence + context).
 
-3. EXTRACT & REFINE: Extract only the essential information, removing:
-   - Filler phrases and repetition
-   - Self-promotion and tangential comments
-   - Vague statements without specific value
+3. Appropriate Formatting: Present the extracted information in a logical, content-specific format:
+   • Tutorials/How-Tos: Use numbered lists with timestamps if available and include references to on-screen actions or visuals.
+   • Recipes: Start with a bullet-point list of ingredients (with quantities), followed by numbered preparation steps, and include cooking times/temperatures.
+   • Product Recommendations: Highlight product name, brand, key features, benefits, price (if stated).
+   • Life Hacks: Structure as a concise numbered list of steps, including the problem addressed and solution.
+   • Entertainment/Memes: Brief description of the joke, prank, or humorous situation - just what's needed to find it later.
+   • Educational: Key facts or concepts structured with clear headings and concise explanations.
 
-4. FORMAT: Present the information in the most useful format:
-   - Use clear hierarchical organization with headers and subheaders
-   - Include bullet points for scanning when appropriate
-   - Preserve any critical numbers, measurements, or specific instructions
-   - Include a descriptive title that captures the core value proposition
+4. Content Tagging: Identify 1-3 relevant tags that represent the content category, subcategory, and special characteristics (e.g., "Tutorial", "Skincare", "Quick").
+
+5. Minimalism: Ensure the output is concise, avoiding unnecessary elaboration, and focus on actionable or reference-worthy content.
 
 Analyze and format the following TikTok video transcript: 
 ${transcriptionText}
 
-EXAMPLES OF GOOD FORMATTING BY TYPE:
-- Tutorial: Clear step-by-step process with prerequisites and expected outcomes
-- Review: Product specs, standout features, limitations, and specific recommendations
-- List: Ranked items with clear descriptions of why each matters
-- Educational: Core concept explanation, supporting evidence, and practical applications
-- Story: Condensed narrative highlighting only pivotal moments and the lesson
-- Advice: Problem framing, solution framework, and specific action steps
-
-Remember: Your goal is to create a reference-quality summary that delivers maximum value in minimum time. Focus on making the content actionable, searchable, and easily digestible.
-
 IMPORTANT: Your response MUST be a valid JSON object with exactly these fields:
 {
   "formatted_text": "The structured, valuable summary formatted for quick reference and action",
-  "video_type": "Specific content type (e.g., 'Skincare Tutorial', 'Investment Advice', 'Recipe: Quick Dinner')",
-  "key_takeaway": "One-sentence summary of the most valuable insight"
+  "video_type": "Specific content type (e.g., 'Skincare Tutorial', 'Recipe', 'Life Hack')",
+  "key_takeaway": "One-sentence summary of the most valuable insight",
+  "content_tags": ["Tag1", "Tag2", "Tag3"],
+  "content_title": "A concise, descriptive title for the content (e.g., '5-Minute Pasta Recipe', 'Desk Organization Hack')"
 }
 
 DO NOT include any explanations, markdown formatting, or additional text outside of the JSON object.`;
@@ -108,7 +99,9 @@ DO NOT include any explanations, markdown formatting, or additional text outside
         return {
           formatted_text: parsedContent.formatted_text || '',
           video_type: parsedContent.video_type || 'Unknown',
-          key_takeaway: parsedContent.key_takeaway || ''
+          key_takeaway: parsedContent.key_takeaway || '',
+          content_tags: parsedContent.content_tags || [],
+          content_title: parsedContent.content_title || ''
         };
       } catch (directParseError) {
         // Second try: find JSON pattern in the text
@@ -120,7 +113,9 @@ DO NOT include any explanations, markdown formatting, or additional text outside
           return {
             formatted_text: parsedContent.formatted_text || '',
             video_type: parsedContent.video_type || 'Unknown',
-            key_takeaway: parsedContent.key_takeaway || ''
+            key_takeaway: parsedContent.key_takeaway || '',
+            content_tags: parsedContent.content_tags || [],
+            content_title: parsedContent.content_title || ''
           };
         }
         
@@ -135,7 +130,9 @@ DO NOT include any explanations, markdown formatting, or additional text outside
         return {
           formatted_text: formattedText,
           video_type: videoType,
-          key_takeaway: "Unable to generate key takeaway from response format"
+          key_takeaway: "Unable to generate key takeaway from response format",
+          content_tags: ["Untagged"],
+          content_title: videoType
         };
       }
     } catch (parseError) {
@@ -146,7 +143,9 @@ DO NOT include any explanations, markdown formatting, or additional text outside
       return {
         formatted_text: transcriptionText,
         video_type: "Formatting Error",
-        key_takeaway: "Unable to extract key takeaway due to formatting error"
+        key_takeaway: "Unable to extract key takeaway due to formatting error",
+        content_tags: ["Error"],
+        content_title: "Parsing Error"
       };
     }
   } catch (error) {
@@ -171,7 +170,9 @@ DO NOT include any explanations, markdown formatting, or additional text outside
     return {
       formatted_text: transcriptionText,
       video_type: errorMessage,
-      key_takeaway: "Unable to process transcript due to API error"
+      key_takeaway: "Unable to process transcript due to API error",
+      content_tags: ["API Error"],
+      content_title: "API Error"
     };
   }
 }
