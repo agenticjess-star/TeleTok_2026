@@ -5,6 +5,7 @@ export interface TranscriptionResponse {
   url: string;
   formatted_text?: string | null;
   video_type?: string | null;
+  key_takeaway?: string | null;
 }
 
 export async function transcribe(url: string): Promise<TranscriptionResponse> {

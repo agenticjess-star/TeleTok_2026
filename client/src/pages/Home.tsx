@@ -16,6 +16,7 @@ export default function Home() {
   const [transcriptionResult, setTranscriptionResult] = useState("");
   const [formattedText, setFormattedText] = useState<string | null>(null);
   const [videoType, setVideoType] = useState<string | null>(null);
+  const [keyTakeaway, setKeyTakeaway] = useState<string | null>(null);
   const queryClient = useQueryClient();
   
   const transcriptionMutation = useMutation({
@@ -24,6 +25,7 @@ export default function Home() {
       setTranscriptionResult(data.text);
       setFormattedText(data.formatted_text || null);
       setVideoType(data.video_type || null);
+      setKeyTakeaway(data.key_takeaway || null);
       setErrorMessage("");
       console.log("Transcription completed successfully:", data);
       // Invalidate transcriptions query to refresh history
@@ -65,6 +67,7 @@ export default function Home() {
     setTranscriptionResult("");
     setFormattedText(null);
     setVideoType(null);
+    setKeyTakeaway(null);
     setErrorMessage("");
     transcriptionMutation.reset();
   };
@@ -102,6 +105,7 @@ export default function Home() {
                     transcriptionText={transcriptionResult}
                     formattedText={formattedText}
                     videoType={videoType}
+                    keyTakeaway={keyTakeaway}
                     onNewTranscription={resetUI} 
                   />
                 )}

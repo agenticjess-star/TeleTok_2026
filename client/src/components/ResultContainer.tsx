@@ -9,6 +9,7 @@ interface ResultContainerProps {
   transcriptionText: string;
   formattedText?: string | null;
   videoType?: string | null;
+  keyTakeaway?: string | null;
   onNewTranscription: () => void;
 }
 
@@ -16,6 +17,7 @@ export default function ResultContainer({
   transcriptionText,
   formattedText,
   videoType,
+  keyTakeaway,
   onNewTranscription
 }: ResultContainerProps) {
   const [copied, setCopied] = useState(false);
@@ -219,37 +221,45 @@ export default function ResultContainer({
             
             <TabsContent value="formatted" className="mt-4">
               {processedFormattedText ? (
-                <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">
-                  <div className="prose prose-sm max-w-none">
-                    {processedFormattedText.split('\n').map((line, index) => {
-                      // Check if line is a heading (starts with #)
-                      if (line.startsWith('#')) {
-                        const level = line.match(/^#+/)?.[0].length || 1;
-                        const text = line.replace(/^#+\s*/, '');
-                        
-                        if (level === 1) {
-                          return <h2 key={index} className="text-xl font-bold mt-4 mb-2">{text}</h2>;
-                        } else if (level === 2) {
-                          return <h3 key={index} className="text-lg font-semibold mt-3 mb-2">{text}</h3>;
-                        } else {
-                          return <h4 key={index} className="text-base font-medium mt-2 mb-1">{text}</h4>;
+                <div>
+                  {keyTakeaway && (
+                    <div className="bg-blue-50 p-4 rounded-md border border-blue-100 text-blue-900 mb-4">
+                      <h3 className="text-sm font-medium mb-1">Key Takeaway:</h3>
+                      <p className="text-sm">{keyTakeaway}</p>
+                    </div>
+                  )}
+                  <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">
+                    <div className="prose prose-sm max-w-none">
+                      {processedFormattedText.split('\n').map((line, index) => {
+                        // Check if line is a heading (starts with #)
+                        if (line.startsWith('#')) {
+                          const level = line.match(/^#+/)?.[0].length || 1;
+                          const text = line.replace(/^#+\s*/, '');
+                          
+                          if (level === 1) {
+                            return <h2 key={index} className="text-xl font-bold mt-4 mb-2">{text}</h2>;
+                          } else if (level === 2) {
+                            return <h3 key={index} className="text-lg font-semibold mt-3 mb-2">{text}</h3>;
+                          } else {
+                            return <h4 key={index} className="text-base font-medium mt-2 mb-1">{text}</h4>;
+                          }
                         }
-                      }
-                      
-                      // Check if line is a list item (starts with - or 1.)
-                      if (line.match(/^\s*[\-\*]\s+/)) {
-                        const text = line.replace(/^\s*[\-\*]\s+/, '');
-                        return <li key={index} className="ml-4">{text}</li>;
-                      }
-                      
-                      if (line.match(/^\s*\d+\.\s+/)) {
-                        const text = line.replace(/^\s*\d+\.\s+/, '');
-                        return <li key={index} className="ml-4 list-decimal">{text}</li>;
-                      }
-                      
-                      // Regular paragraph
-                      return line ? <p key={index} className={index > 0 ? "mt-2" : ""}>{line}</p> : <br key={index} />;
-                    })}
+                        
+                        // Check if line is a list item (starts with - or 1.)
+                        if (line.match(/^\s*[\-\*]\s+/)) {
+                          const text = line.replace(/^\s*[\-\*]\s+/, '');
+                          return <li key={index} className="ml-4">{text}</li>;
+                        }
+                        
+                        if (line.match(/^\s*\d+\.\s+/)) {
+                          const text = line.replace(/^\s*\d+\.\s+/, '');
+                          return <li key={index} className="ml-4 list-decimal">{text}</li>;
+                        }
+                        
+                        // Regular paragraph
+                        return line ? <p key={index} className={index > 0 ? "mt-2" : ""}>{line}</p> : <br key={index} />;
+                      })}
+                    </div>
                   </div>
                 </div>
               ) : (

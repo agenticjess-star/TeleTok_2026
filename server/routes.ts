@@ -97,6 +97,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Format the transcription with AI
       let formattedText = "";
       let videoType = "";
+      let keyTakeaway = "";
       try {
         // Get the Gemini API key from environment variables
         const geminiApiKey = process.env.GEMINI_API_KEY;
@@ -107,6 +108,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const formattingResult = await formatTranscription(transcriptionText, geminiApiKey);
             formattedText = formattingResult.formatted_text;
             videoType = formattingResult.video_type;
+            keyTakeaway = formattingResult.key_takeaway || "";
             console.log(`Transcription formatted successfully. Detected video type: ${videoType}`);
             
             // Validate the returned formatting
@@ -142,7 +144,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tiktok_url: url,
           transcription_text: transcriptionText,
           formatted_text: formattedText || null,
-          video_type: videoType || null
+          video_type: videoType || null,
+          key_takeaway: keyTakeaway || null
         });
         console.log("Transcription saved to database with ID:", savedTranscription.id);
       } catch (storageError) {
@@ -155,7 +158,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         text: transcriptionText, 
         url,
         formatted_text: formattedText || null,
-        video_type: videoType || null
+        video_type: videoType || null,
+        key_takeaway: keyTakeaway || null
       });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to transcribe video";
