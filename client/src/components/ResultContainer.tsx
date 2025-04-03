@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
 import { useState, useEffect } from "react";
-import { Copy, Check, RotateCcw, Download, Share2, FileText, FileDigit } from "lucide-react";
+import { Copy, Check, RotateCcw, Download, Share2, FileText, FileDigit, ScrollText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -22,7 +22,7 @@ export default function ResultContainer({
 }: ResultContainerProps) {
   const [copied, setCopied] = useState(false);
   const [wordCount, setWordCount] = useState(0);
-  const [activeTab, setActiveTab] = useState<string>(formattedText ? "formatted" : "original");
+  const [activeTab, setActiveTab] = useState<string>("formatted");
   const [processedFormattedText, setProcessedFormattedText] = useState<string | null>(null);
   const { toast } = useToast();
   
@@ -73,6 +73,41 @@ export default function ResultContainer({
       toast({
         title: "Copied to clipboard",
         description: `${activeTab === "formatted" ? "Formatted" : "Original"} text has been copied!`,
+        duration: 2000
+      });
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error("Failed to copy text:", error);
+      toast({
+        title: "Copy failed",
+        description: "Could not copy to clipboard. Please try again.",
+        variant: "destructive",
+        duration: 3000
+      });
+    }
+  };
+  
+  const copyAllToClipboard = async () => {
+    try {
+      // For "Copy All", we always include both formatted and original texts
+      let textToCopy = "";
+      
+      // Start with formatted text and key takeaway if available
+      if (processedFormattedText) {
+        if (keyTakeaway) {
+          textToCopy += `KEY TAKEAWAY:\n${keyTakeaway}\n\n`;
+        }
+        textToCopy += `FORMATTED TRANSCRIPT:\n${processedFormattedText}\n\n`;
+      }
+      
+      // Always add the original text
+      textToCopy += `ORIGINAL TRANSCRIPT:\n${transcriptionText}`;
+      
+      await navigator.clipboard.writeText(textToCopy);
+      setCopied(true);
+      toast({
+        title: "All content copied",
+        description: "Both formatted and original transcripts have been copied to clipboard.",
         duration: 2000
       });
       setTimeout(() => setCopied(false), 2000);
@@ -187,17 +222,29 @@ export default function ResultContainer({
                 </>
               )}
             </Button>
+            {formattedText && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                className="text-primary border-primary hover:bg-primary/10"
+                onClick={copyAllToClipboard}
+              >
+                <ScrollText className="h-4 w-4 mr-1" /> Copy All
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent className="p-6">
           <Tabs 
-            defaultValue={formattedText ? "formatted" : "original"} 
+            defaultValue="formatted" 
+            value={!formattedText ? "original" : undefined}
             className="mb-4"
             onValueChange={(value) => setActiveTab(value)}
           >
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="original" className="flex items-center">
-                <FileText className="h-4 w-4 mr-1" /> Original
+                <FileText className="h-4 w-4 mr-1" /> 
+                <span className="truncate">Original</span>
               </TabsTrigger>
               <TabsTrigger 
                 value="formatted" 
@@ -205,7 +252,7 @@ export default function ResultContainer({
                 className="flex items-center"
               >
                 <FileDigit className="h-4 w-4 mr-1" /> 
-                {videoType ? `${videoType} Format` : 'Formatted'}
+                <span className="truncate">{videoType ? `Formatted` : 'Formatted'}</span>
               </TabsTrigger>
             </TabsList>
             
