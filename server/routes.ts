@@ -14,6 +14,33 @@ import { fallbackFormatTranscription } from './fallback-formatter';
 const execAsync = promisify(exec);
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Endpoint to get SQL for table creation
+  app.get("/api/supabase-setup", (req: Request, res: Response) => {
+    const sql = `
+-- Migration SQL for Supabase
+-- Run this in the Supabase SQL Editor
+
+-- Create transcriptions table
+CREATE TABLE IF NOT EXISTS public.transcriptions (
+  id SERIAL PRIMARY KEY,
+  tiktok_url TEXT NOT NULL,
+  transcription_text TEXT NOT NULL,
+  formatted_text TEXT,
+  video_type TEXT,
+  key_takeaway TEXT,
+  content_tags TEXT[],
+  content_title TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+);
+
+-- Grant necessary permissions for the anon role
+GRANT SELECT, INSERT ON public.transcriptions TO anon;
+GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
+    `;
+    
+    return res.status(200).send(sql);
+  });
+  
   // Get transcription history
   app.get("/api/transcriptions", async (req: Request, res: Response) => {
     try {

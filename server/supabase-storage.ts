@@ -175,7 +175,27 @@ export class SupabaseStorage implements IStorage {
         .limit(limit);
       
       if (error) {
-        console.error("Error fetching recent transcriptions:", error);
+        // If table doesn't exist, log a more helpful message
+        if (error.code === '42P01') {
+          console.error("Error fetching recent transcriptions: The transcriptions table doesn't exist yet. Please run the SQL setup script in the Supabase dashboard.");
+          console.error("SQL to create table:", `
+CREATE TABLE IF NOT EXISTS public.transcriptions (
+  id SERIAL PRIMARY KEY,
+  tiktok_url TEXT NOT NULL,
+  transcription_text TEXT NOT NULL,
+  formatted_text TEXT,
+  video_type TEXT,
+  key_takeaway TEXT,
+  content_tags TEXT[],
+  content_title TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+);
+GRANT SELECT, INSERT ON public.transcriptions TO anon;
+GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
+          `);
+        } else {
+          console.error("Error fetching recent transcriptions:", error);
+        }
         return [];
       }
       
