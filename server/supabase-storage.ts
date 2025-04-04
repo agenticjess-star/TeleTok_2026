@@ -1,0 +1,197 @@
+import { 
+  users, 
+  type User, 
+  type InsertUser, 
+  transcriptions, 
+  type Transcription, 
+  type InsertTranscription 
+} from "@shared/schema";
+import { IStorage } from "./storage";
+import { supabase } from "./supabase";
+
+/**
+ * Supabase storage implementation that maintains the same interface as MemStorage
+ * This ensures we can swap storage implementations without changing any business logic
+ */
+export class SupabaseStorage implements IStorage {
+  
+  async getUser(id: number): Promise<User | undefined> {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', id)
+        .single();
+      
+      if (error) {
+        console.error("Error fetching user:", error);
+        return undefined;
+      }
+      
+      return data as User;
+    } catch (error) {
+      console.error("Error in getUser:", error);
+      return undefined;
+    }
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('username', username)
+        .single();
+      
+      if (error) {
+        // If the error is just that no rows were returned, don't log it as an error
+        if (error.code !== 'PGRST116') {
+          console.error("Error fetching user by username:", error);
+        }
+        return undefined;
+      }
+      
+      return data as User;
+    } catch (error) {
+      console.error("Error in getUserByUsername:", error);
+      return undefined;
+    }
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .insert(insertUser)
+        .select()
+        .single();
+      
+      if (error) {
+        console.error("Error creating user:", error);
+        throw new Error(`Failed to create user: ${error.message}`);
+      }
+      
+      return data as User;
+    } catch (error) {
+      console.error("Error in createUser:", error);
+      throw error;
+    }
+  }
+  
+  async getTranscription(id: number): Promise<Transcription | undefined> {
+    try {
+      const { data, error } = await supabase
+        .from('transcriptions')
+        .select('*')
+        .eq('id', id)
+        .single();
+      
+      if (error) {
+        console.error("Error fetching transcription:", error);
+        return undefined;
+      }
+      
+      // Convert created_at string to Date object to match schema type
+      if (data) {
+        return {
+          ...data,
+          created_at: new Date(data.created_at),
+          // Ensure content_tags is an array or null
+          content_tags: data.content_tags || null
+        } as Transcription;
+      }
+      
+      return undefined;
+    } catch (error) {
+      console.error("Error in getTranscription:", error);
+      return undefined;
+    }
+  }
+  
+  async getTranscriptionsByUrl(url: string): Promise<Transcription[]> {
+    try {
+      const { data, error } = await supabase
+        .from('transcriptions')
+        .select('*')
+        .eq('tiktok_url', url);
+      
+      if (error) {
+        console.error("Error fetching transcriptions by URL:", error);
+        return [];
+      }
+      
+      // Convert created_at strings to Date objects to match schema type
+      return (data || []).map(item => ({
+        ...item,
+        created_at: new Date(item.created_at),
+        // Ensure content_tags is an array or null
+        content_tags: item.content_tags || null
+      })) as Transcription[];
+    } catch (error) {
+      console.error("Error in getTranscriptionsByUrl:", error);
+      return [];
+    }
+  }
+  
+  async createTranscription(insertTranscription: InsertTranscription): Promise<Transcription> {
+    try {
+      // Ensure content_tags is not undefined
+      const transcriptionToInsert = {
+        ...insertTranscription,
+        content_tags: insertTranscription.content_tags || null,
+        created_at: new Date().toISOString()
+      };
+      
+      const { data, error } = await supabase
+        .from('transcriptions')
+        .insert(transcriptionToInsert)
+        .select()
+        .single();
+      
+      if (error) {
+        console.error("Error creating transcription:", error);
+        throw new Error(`Failed to create transcription: ${error.message}`);
+      }
+      
+      // Convert created_at string to Date object to match schema type
+      return {
+        ...data,
+        created_at: new Date(data.created_at),
+        // Ensure content_tags is an array or null
+        content_tags: data.content_tags || null
+      } as Transcription;
+    } catch (error) {
+      console.error("Error in createTranscription:", error);
+      throw error;
+    }
+  }
+  
+  async getRecentTranscriptions(limit: number): Promise<Transcription[]> {
+    try {
+      const { data, error } = await supabase
+        .from('transcriptions')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      
+      if (error) {
+        console.error("Error fetching recent transcriptions:", error);
+        return [];
+      }
+      
+      // Convert created_at strings to Date objects to match schema type
+      return (data || []).map(item => ({
+        ...item,
+        created_at: new Date(item.created_at),
+        // Ensure content_tags is an array or null
+        content_tags: item.content_tags || null
+      })) as Transcription[];
+    } catch (error) {
+      console.error("Error in getRecentTranscriptions:", error);
+      return [];
+    }
+  }
+}
+
+// Create an instance of the storage
+export const supabaseStorage = new SupabaseStorage();

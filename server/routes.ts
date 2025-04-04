@@ -14,6 +14,64 @@ import { fallbackFormatTranscription } from './fallback-formatter';
 const execAsync = promisify(exec);
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication Routes
+  
+  // Sign up route
+  app.post("/api/auth/signup", async (req: Request, res: Response) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ error: "Username and password are required" });
+      }
+      
+      // Check if the username already exists
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(409).json({ error: "Username already exists" });
+      }
+      
+      // Create the user
+      const newUser = await storage.createUser({ username, password });
+      
+      // Return the user without the password
+      const { password: _, ...userWithoutPassword } = newUser;
+      return res.status(201).json({ user: userWithoutPassword });
+    } catch (error) {
+      console.error("Failed to sign up:", error);
+      return res.status(500).json({ error: "Failed to sign up" });
+    }
+  });
+  
+  // Login route
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      const { username, password } = req.body;
+      
+      if (!username || !password) {
+        return res.status(400).json({ error: "Username and password are required" });
+      }
+      
+      // Find the user by username
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid username or password" });
+      }
+      
+      // Verify the password
+      if (user.password !== password) {
+        return res.status(401).json({ error: "Invalid username or password" });
+      }
+      
+      // Return the user without the password
+      const { password: _, ...userWithoutPassword } = user;
+      return res.status(200).json({ user: userWithoutPassword });
+    } catch (error) {
+      console.error("Failed to log in:", error);
+      return res.status(500).json({ error: "Failed to log in" });
+    }
+  });
+
   // Get transcription history
   app.get("/api/transcriptions", async (req: Request, res: Response) => {
     try {

@@ -1,4 +1,5 @@
 import { users, type User, type InsertUser, transcriptions, type Transcription, type InsertTranscription } from "@shared/schema";
+import { supabaseStorage } from "./supabase-storage";
 
 // Extend the storage interface with transcription methods
 export interface IStorage {
@@ -79,4 +80,5 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Use Supabase storage instead of in-memory storage
+export const storage = supabaseStorage;
