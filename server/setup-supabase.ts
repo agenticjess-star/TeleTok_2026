@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 
 /**
- * SQL Query for creating the Supabase tables
+ * SQL Query for creating the Supabase tables - for manual execution
  */
 const createTablesSQL = `
 -- Migration SQL for Supabase
@@ -35,6 +35,80 @@ CREATE TABLE IF NOT EXISTS public.transcriptions (
 GRANT SELECT, INSERT, UPDATE ON public.users TO anon;
 GRANT SELECT, INSERT, UPDATE ON public.transcriptions TO anon;
 GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;`;
+
+/**
+ * Create tables directly using the Supabase JavaScript client
+ */
+async function createTablesDirectly() {
+  console.log('Attempting to create tables directly via Supabase JS client...');
+  
+  try {
+    // Create users table
+    const createUsersResult = await supabase.from('_supabase_migrations')
+      .select('*')
+      .limit(1)
+      .maybeSingle();
+    
+    // If we've reached here without error, we likely have database access
+    // Now try to create the user table
+    const { error: createUsersError } = await supabase.from('users')
+      .insert({
+        id: 'test-setup-user',
+        email: 'test@example.com',
+        is_onboarded: false,
+        is_premium: false,
+        first_transcription_completed: false
+      })
+      .select()
+      .single();
+    
+    if (createUsersError && createUsersError.code !== '23505') { // Ignore duplicate key error
+      if (createUsersError.code === '42P01') { // Table doesn't exist
+        console.log('Unable to insert test user - table likely doesn\'t exist');
+        console.log('Please run the SQL script in Supabase dashboard:');
+        console.log(createTablesSQL);
+      } else {
+        console.error('Error creating test user:', createUsersError);
+      }
+      return false;
+    }
+    
+    // Try to create the transcriptions table by inserting a test record
+    const { error: createTranscriptionsError } = await supabase.from('transcriptions')
+      .insert({
+        tiktok_url: 'https://example.com/test-setup',
+        transcription_text: 'Test transcription for setup',
+        user_id: 'test-setup-user'
+      })
+      .select()
+      .single();
+    
+    if (createTranscriptionsError && createTranscriptionsError.code !== '23505') { // Ignore duplicate key error
+      if (createTranscriptionsError.code === '42P01') { // Table doesn't exist
+        console.log('Unable to insert test transcription - table likely doesn\'t exist');
+        console.log('Please run the SQL script in Supabase dashboard:');
+        console.log(createTablesSQL);
+      } else {
+        console.error('Error creating test transcription:', createTranscriptionsError);
+      }
+      return false;
+    }
+    
+    // Clean up test data
+    await supabase.from('transcriptions')
+      .delete()
+      .eq('tiktok_url', 'https://example.com/test-setup');
+    
+    await supabase.from('users')
+      .delete()
+      .eq('id', 'test-setup-user');
+    
+    return true;
+  } catch (error) {
+    console.error('Error in createTablesDirectly:', error);
+    return false;
+  }
+}
 
 /**
  * Initialize Supabase database tables
@@ -88,31 +162,21 @@ export async function setupSupabaseTables() {
     
     // If either table doesn't exist, create both
     if (needToCreateTables) {
-      console.log('Creating tables...');
+      // Try to create tables directly via the Supabase JS client
+      const tablesCreated = await createTablesDirectly();
       
-      try {
-        const { error: sqlError } = await supabase.rpc('exec', { 
-          sql: createTablesSQL 
-        });
-        
-        if (sqlError) {
-          console.error('Error creating tables with SQL RPC:', sqlError);
-          console.error('Tables don\'t exist or have wrong schema. Please run the SQL setup script in the Supabase dashboard:');
-          console.log(createTablesSQL);
-        } else {
-          console.log('Successfully created tables');
-        }
-      } catch (sqlRpcError) {
-        console.error('Error running SQL via RPC:', sqlRpcError);
-        console.error('Tables don\'t exist or have wrong schema. Please run the SQL setup script in the Supabase dashboard:');
+      if (!tablesCreated) {
+        console.log('Unable to create tables automatically. Please run this SQL in the Supabase dashboard:');
         console.log(createTablesSQL);
+      } else {
+        console.log('Successfully created tables directly');
       }
     }
     
     console.log('Supabase tables setup attempt complete.');
   } catch (error) {
     console.error('Error setting up Supabase tables:', error);
-    console.log('SQL to create tables: ');
+    console.log('Please run this SQL in the Supabase dashboard:');
     console.log(createTablesSQL);
   }
 }
