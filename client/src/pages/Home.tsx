@@ -5,12 +5,20 @@ import ErrorMessage from "@/components/ErrorMessage";
 import TipsCard from "@/components/TipsCard";
 import FAQSection from "@/components/FAQSection";
 import TranscriptionHistory from "@/components/TranscriptionHistory";
-import { useState } from "react";
+import UpgradeCard from "@/components/auth/UpgradeCard";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { transcribe, TranscriptionResponse } from "@/lib/transcription";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Home() {
+  const { 
+    isAuthenticated, 
+    firstTranscriptionCompleted, 
+    setFirstTranscriptionCompleted 
+  } = useAuth();
+  
   const [url, setUrl] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [transcriptionResult, setTranscriptionResult] = useState("");
@@ -19,6 +27,7 @@ export default function Home() {
   const [keyTakeaway, setKeyTakeaway] = useState<string | null>(null);
   const [contentTags, setContentTags] = useState<string[] | null>(null);
   const [contentTitle, setContentTitle] = useState<string | null>(null);
+  const [showUpgradeCard, setShowUpgradeCard] = useState(false);
   const queryClient = useQueryClient();
   
   const transcriptionMutation = useMutation({
@@ -85,6 +94,24 @@ export default function Home() {
     // Reset mutation state but keep the result
     transcriptionMutation.reset();
   };
+  
+
+  
+  // Check if this is a user's first successful transcription
+  useEffect(() => {
+    if (isAuthenticated && transcriptionResult && !firstTranscriptionCompleted) {
+      // Mark first transcription as completed
+      setFirstTranscriptionCompleted(true);
+      // Show upgrade card after first successful transcription
+      setShowUpgradeCard(true);
+    }
+  }, [isAuthenticated, transcriptionResult, firstTranscriptionCompleted, setFirstTranscriptionCompleted]);
+  
+  const handleUpgrade = () => {
+    // This would integrate with your payment provider in a real implementation
+    console.log("User clicked upgrade");
+    setShowUpgradeCard(false);
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -134,6 +161,15 @@ export default function Home() {
           </div>
         </div>
       </div>
+      
+      {/* Upgrade Modal */}
+      {showUpgradeCard && (
+        <UpgradeCard 
+          onClose={() => setShowUpgradeCard(false)} 
+          onUpgrade={handleUpgrade} 
+        />
+      )}
+
     </div>
   );
 }

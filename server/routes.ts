@@ -10,15 +10,28 @@ import { exec } from "child_process";
 import { AssemblyAI } from "assemblyai";
 import { formatTranscription } from "./ai-formatter";
 import { fallbackFormatTranscription } from './fallback-formatter';
+import authRoutes from "./auth-routes";
 
 const execAsync = promisify(exec);
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Register authentication routes
+  app.use('/api/auth', authRoutes);
   // Endpoint to get SQL for table creation
   app.get("/api/supabase-setup", (req: Request, res: Response) => {
     const sql = `
 -- Migration SQL for Supabase
 -- Run this in the Supabase SQL Editor
+
+-- Create users table
+CREATE TABLE IF NOT EXISTS public.users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
+  is_onboarded BOOLEAN DEFAULT FALSE NOT NULL,
+  is_premium BOOLEAN DEFAULT FALSE NOT NULL,
+  first_transcription_completed BOOLEAN DEFAULT FALSE NOT NULL
+);
 
 -- Create transcriptions table
 CREATE TABLE IF NOT EXISTS public.transcriptions (
@@ -30,11 +43,13 @@ CREATE TABLE IF NOT EXISTS public.transcriptions (
   key_takeaway TEXT,
   content_tags TEXT[],
   content_title TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
+  user_id TEXT REFERENCES public.users(id) ON DELETE CASCADE
 );
 
 -- Grant necessary permissions for the anon role
-GRANT SELECT, INSERT ON public.transcriptions TO anon;
+GRANT SELECT, INSERT, UPDATE ON public.users TO anon;
+GRANT SELECT, INSERT, UPDATE ON public.transcriptions TO anon;
 GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
     `;
     

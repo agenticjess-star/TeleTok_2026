@@ -15,7 +15,13 @@ import { supabase } from "./supabase";
  */
 export class SupabaseStorage implements IStorage {
   
+  // Legacy method - will be deprecated
   async getUser(id: number): Promise<User | undefined> {
+    console.warn("getUser(number) is deprecated, use getUserById(string) instead");
+    return undefined;
+  }
+
+  async getUserById(id: string): Promise<User | undefined> {
     try {
       const { data, error } = await supabase
         .from('users')
@@ -24,13 +30,19 @@ export class SupabaseStorage implements IStorage {
         .single();
       
       if (error) {
-        console.error("Error fetching user:", error);
+        // If the error is just that no rows were returned, don't log it as an error
+        if (error.code !== 'PGRST116') {
+          console.error("Error fetching user by ID:", error);
+        }
         return undefined;
       }
       
-      return data as User;
+      return {
+        ...data,
+        created_at: new Date(data.created_at)
+      } as User;
     } catch (error) {
-      console.error("Error in getUser:", error);
+      console.error("Error in getUserById:", error);
       return undefined;
     }
   }
@@ -51,9 +63,38 @@ export class SupabaseStorage implements IStorage {
         return undefined;
       }
       
-      return data as User;
+      return {
+        ...data,
+        created_at: new Date(data.created_at)
+      } as User;
     } catch (error) {
       console.error("Error in getUserByUsername:", error);
+      return undefined;
+    }
+  }
+  
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('email', email)
+        .single();
+      
+      if (error) {
+        // If the error is just that no rows were returned, don't log it as an error
+        if (error.code !== 'PGRST116') {
+          console.error("Error fetching user by email:", error);
+        }
+        return undefined;
+      }
+      
+      return {
+        ...data,
+        created_at: new Date(data.created_at)
+      } as User;
+    } catch (error) {
+      console.error("Error in getUserByEmail:", error);
       return undefined;
     }
   }
@@ -71,10 +112,37 @@ export class SupabaseStorage implements IStorage {
         throw new Error(`Failed to create user: ${error.message}`);
       }
       
-      return data as User;
+      return {
+        ...data,
+        created_at: new Date(data.created_at)
+      } as User;
     } catch (error) {
       console.error("Error in createUser:", error);
       throw error;
+    }
+  }
+  
+  async updateUser(id: string, updates: Partial<InsertUser>): Promise<User | undefined> {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .update(updates)
+        .eq('id', id)
+        .select()
+        .single();
+        
+      if (error) {
+        console.error("Error updating user:", error);
+        return undefined;
+      }
+      
+      return {
+        ...data,
+        created_at: new Date(data.created_at)
+      } as User;
+    } catch (error) {
+      console.error("Error in updateUser:", error);
+      return undefined;
     }
   }
   
@@ -129,6 +197,33 @@ export class SupabaseStorage implements IStorage {
       })) as Transcription[];
     } catch (error) {
       console.error("Error in getTranscriptionsByUrl:", error);
+      return [];
+    }
+  }
+  
+  async getTranscriptionsByUserId(userId: string, limit: number = 10): Promise<Transcription[]> {
+    try {
+      const { data, error } = await supabase
+        .from('transcriptions')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      
+      if (error) {
+        console.error("Error fetching transcriptions by user ID:", error);
+        return [];
+      }
+      
+      // Convert created_at strings to Date objects to match schema type
+      return (data || []).map(item => ({
+        ...item,
+        created_at: new Date(item.created_at),
+        // Ensure content_tags is an array or null
+        content_tags: item.content_tags || null
+      })) as Transcription[];
+    } catch (error) {
+      console.error("Error in getTranscriptionsByUserId:", error);
       return [];
     }
   }
