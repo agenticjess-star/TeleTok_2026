@@ -114,54 +114,73 @@ export default function Home() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Left Column - Main Form */}
-          <div className="lg:w-3/5">
-            {/* Header Card */}
-            <div className="bg-white rounded-lg shadow-md overflow-hidden mb-6">
-              <div className="bg-primary py-4 px-6">
-                <h1 className="text-primary-foreground text-center text-2xl font-bold">TikTok Transcriber</h1>
-              </div>
-              
-              {/* Main Form Section */}
-              <div className="p-6">
-                <TranscriptionForm onSubmit={handleSubmit} />
-                
-                {transcriptionMutation.isPending && (
-                  <LoadingIndicator />
-                )}
-                
-                {transcriptionResult && (
-                  <ResultContainer 
-                    transcriptionText={transcriptionResult}
-                    formattedText={formattedText}
-                    videoType={videoType}
-                    keyTakeaway={keyTakeaway}
-                    contentTags={contentTags}
-                    contentTitle={contentTitle}
-                    onNewTranscription={resetUI} 
-                  />
-                )}
-                
-                {errorMessage && (
-                  <ErrorMessage errorText={errorMessage} />
-                )}
-              </div>
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-6 py-12 max-w-4xl">
+        {/* Clean Material Design Header */}
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-light text-foreground tracking-wide mb-4">
+            TikTok Transcriber
+          </h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            Transform TikTok videos into readable, searchable text with AI-powered transcription
+          </p>
+        </div>
+
+        {/* Main Content - Clean, Focused Layout */}
+        <div className="space-y-8">
+          {/* Primary Action Card - Material Design elevation */}
+          <div className="bg-card rounded-2xl shadow-sm border border-border/50 overflow-hidden">
+            <div className="p-8">
+              <TranscriptionForm onSubmit={handleSubmit} />
             </div>
-            
-            <TipsCard />
-            <FAQSection />
           </div>
-          
-          {/* Right Column - Transcription History */}
-          <div className="lg:w-2/5">
-            <TranscriptionHistory onSelectTranscription={handleSelectFromHistory} />
-          </div>
+
+          {/* Dynamic Content States */}
+          {transcriptionMutation.isPending && (
+            <div className="bg-card/30 rounded-2xl p-12 border border-border/30">
+              <LoadingIndicator />
+            </div>
+          )}
+
+          {errorMessage && (
+            <div className="rounded-2xl overflow-hidden">
+              <ErrorMessage errorText={errorMessage} />
+            </div>
+          )}
+
+          {transcriptionResult && (
+            <div className="rounded-2xl overflow-hidden">
+              <ResultContainer 
+                transcriptionText={transcriptionResult}
+                formattedText={formattedText}
+                videoType={videoType}
+                keyTakeaway={keyTakeaway}
+                contentTags={contentTags}
+                contentTitle={contentTitle}
+                onNewTranscription={resetUI} 
+              />
+            </div>
+          )}
+
+          {/* Recent Transcriptions for authenticated users */}
+          {isAuthenticated && (
+            <div className="bg-card rounded-2xl shadow-sm border border-border/50 overflow-hidden">
+              <div className="p-6 border-b border-border/20">
+                <h2 className="text-xl font-medium text-foreground">Recent Transcriptions</h2>
+                <p className="text-sm text-muted-foreground mt-1">Your recently processed videos</p>
+              </div>
+              <TranscriptionHistory onSelectTranscription={handleSelectFromHistory} />
+            </div>
+          )}
+        </div>
+
+        {/* Secondary Information - Material Design collapsed cards at bottom */}
+        <div className="mt-20 space-y-6">
+          <TipsCard />
+          <FAQSection />
         </div>
       </div>
-      
+
       {/* Upgrade Modal */}
       {showUpgradeCard && (
         <UpgradeCard 
@@ -169,7 +188,6 @@ export default function Home() {
           onUpgrade={handleUpgrade} 
         />
       )}
-
     </div>
   );
 }

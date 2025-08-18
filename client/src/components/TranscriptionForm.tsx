@@ -69,39 +69,49 @@ export default function TranscriptionForm({ onSubmit }: TranscriptionFormProps) 
   };
 
   return (
-    <div className="mb-6">
-      <label htmlFor="tiktokUrl" className="block text-gray-700 text-sm font-medium mb-2">
-        Enter TikTok URL:
-      </label>
-      <div className="flex">
-        <Input
-          type="text"
-          id="tiktokUrl"
-          className={`rounded-r-none focus:ring-2 focus:ring-primary focus:border-primary ${urlError ? 'border-red-500' : ''}`}
-          placeholder="https://vm.tiktok.com/..."
-          value={inputUrl}
-          onChange={handleInputChange}
-          onKeyPress={handleKeyPress}
-          required
-          aria-invalid={urlError ? "true" : "false"}
-          aria-describedby={urlError ? "url-error" : undefined}
-        />
-        <Button 
-          className="rounded-l-none"
-          onClick={handleSubmit}
-        >
-          Transcribe
-        </Button>
+    <div className="space-y-6">
+      <div className="text-center">
+        <h2 className="text-2xl font-light text-foreground mb-2">Start Transcribing</h2>
+        <p className="text-muted-foreground">Paste your TikTok video URL below</p>
       </div>
-      
-      {urlError ? (
-        <p id="url-error" className="mt-1 text-sm text-red-600 flex items-center">
-          <AlertCircle className="h-3 w-3 mr-1" />
-          {urlError}
-        </p>
-      ) : (
-        <p className="mt-1 text-sm text-gray-500">Example: https://vm.tiktok.com/ZNdLdh9ec/</p>
-      )}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <Input
+            type="text"
+            id="tiktokUrl"
+            className={`h-14 text-lg px-6 rounded-xl border-2 transition-all duration-200 focus:ring-0 ${
+              urlError 
+                ? 'border-destructive focus:border-destructive' 
+                : 'border-border focus:border-primary'
+            }`}
+            placeholder="https://vm.tiktok.com/..."
+            value={inputUrl}
+            onChange={handleInputChange}
+            required
+            aria-invalid={urlError ? "true" : "false"}
+            aria-describedby={urlError ? "url-error" : "url-hint"}
+          />
+          
+          {urlError ? (
+            <p id="url-error" className="text-sm text-destructive flex items-center gap-2 px-2">
+              <AlertCircle className="h-4 w-4" />
+              {urlError}
+            </p>
+          ) : (
+            <p id="url-hint" className="text-sm text-muted-foreground px-2">
+              Example: https://vm.tiktok.com/ZNdLdh9ec/
+            </p>
+          )}
+        </div>
+
+        <Button 
+          type="submit"
+          size="lg"
+          className="w-full h-14 text-lg font-medium rounded-xl bg-primary hover:bg-primary/90 transition-all duration-200 shadow-sm hover:shadow-md"
+        >
+          Transcribe Video
+        </Button>
+      </form>
     </div>
   );
 }

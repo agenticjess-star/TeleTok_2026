@@ -1,0 +1,388 @@
+Universal Project Package 
+
+# PORTABLE PROJECT PACKAGE TEMPLATE
+
+## 📦 PROJECT METADATA
+
+```yaml
+name: "project-name"
+version: "1.0.0"
+type: "web-app" # web-app, node-app, python-app, react-app, etc.
+description: "Brief project description"
+author: "Your Name"
+created: "2025-01-15"
+updated: "2025-01-15"
+```
+
+## 🚀 DEPLOYMENT INSTRUCTIONS
+
+```bash
+# Quick Setup Commands (copy/paste these)
+npm init -y
+npm install dependency1 dependency2 dependency3
+# OR for Python: pip install -r requirements.txt
+# OR for other: [specific setup commands]
+
+# Development Commands
+npm start
+# OR: python app.py
+# OR: [specific run commands]
+
+# Build Commands (if applicable)
+npm run build
+# OR: [specific build commands]
+```
+
+## 📋 DEPENDENCIES
+
+```json
+{
+  "runtime": "node", 
+  "version": ">=18.0.0",
+  "packageManager": "npm",
+  "dependencies": {
+    "dependency1": "^1.0.0",
+    "dependency2": "^2.0.0"
+  },
+  "devDependencies": {
+    "dev-dependency1": "^1.0.0"
+  }
+}
+```
+
+## 🔐 ENVIRONMENT SECRETS (TEMPLATE ONLY)
+
+```bash
+# SECURITY: Replace these with actual values after extraction
+ELEVENLABS_API_KEY=your_elevenlabs_api_key_here
+DATABASE_URL=your_database_url_here
+AUTH_SECRET=your_auth_secret_here
+OPENAI_API_KEY=your_openai_key_here
+# Add all environment variables your project needs
+```
+
+## 📊 PROJECT COMPLEXITY LEVEL
+
+```yaml
+complexity: "simple" # simple, moderate, complex, enterprise
+architecture: "static-site" # static-site, spa, full-stack, microservices, desktop-app
+database: false # true/false or specify type: postgresql, mongodb, etc
+authentication: false # true/false or specify: jwt, oauth, etc
+external_apis: ["elevenlabs"] # list any external API dependencies
+deployment: "static-hosting" # static-hosting, docker, kubernetes, serverless
+```
+
+## 🏗️ PROJECT STRUCTURE
+
+```
+project-root/
+├── package.json
+├── README.md
+├── .gitignore
+├── src/
+│   ├── index.js
+│   ├── components/
+│   └── utils/
+├── public/
+│   └── index.html
+├── styles/
+│   └── main.css
+└── docs/
+    └── API.md
+```
+
+## 📁 FILE CONTENTS
+
+### package.json
+
+```json
+{
+  "name": "project-name",
+  "version": "1.0.0",
+  "description": "Project description",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "build": "webpack --mode=production",
+    "test": "jest"
+  },
+  "dependencies": {
+    "express": "^4.18.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.0"
+  }
+}
+```
+
+### src/index.js
+
+```javascript
+// Main application entry point
+const express = require('express');
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.get('/', (req, res) => {
+    res.send('Hello World!');
+});
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
+```
+
+### public/index.html
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Title</title>
+    <link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+    <div id="root">
+        <h1>Welcome to Project</h1>
+    </div>
+    <script src="../src/index.js"></script>
+</body>
+</html>
+```
+
+### styles/main.css
+
+```css
+/* Main stylesheet */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f5f5f5;
+    color: #333;
+}
+
+#root {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+```
+
+### README.md
+
+```markdown
+# Project Name
+
+Brief description of what this project does.
+
+## Quick Start
+1. Run the deployment commands from the package header
+2. Follow development setup
+3. Start the application
+
+## Features
+- Feature 1
+- Feature 2
+- Feature 3
+
+## Usage
+Explain how to use the project.
+
+## API Reference
+Document any APIs or important functions.
+```
+
+### .gitignore
+
+```gitignore
+# Dependencies
+node_modules/
+*.log
+
+# Environment variables
+.env
+.env.local
+
+# Build outputs
+dist/
+build/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+```
+
+## 🔧 ENVIRONMENT VARIABLES
+
+```bash
+# .env file contents (if needed)
+PORT=3000
+DATABASE_URL=mongodb://localhost:27017/myapp
+API_KEY=your_api_key_here
+NODE_ENV=development
+```
+
+## 📚 ADDITIONAL DOCUMENTATION
+
+### API Endpoints
+
+```
+GET /api/users - Get all users
+POST /api/users - Create new user
+PUT /api/users/:id - Update user
+DELETE /api/users/:id - Delete user
+```
+
+### Configuration Notes
+
+- Configure database connection in src/config/database.js
+- Set up environment variables before running
+- Ensure all dependencies are installed
+
+### Troubleshooting
+
+- **Issue 1**: Solution description
+- **Issue 2**: Solution description
+- **Common Error**: How to fix it
+
+## 🎯 CURSOR/IDE EXTRACTION INSTRUCTIONS
+
+To extract this project in Cursor or any IDE:
+
+1. **Create Project Directory**:
+   
+   ```bash
+   mkdir project-name && cd project-name
+   ```
+1. **Extract Package.json First**:
+- Copy the package.json content above
+- Save as `package.json`
+- Run `npm install`
+1. **Create Directory Structure**:
+   
+   ```bash
+   mkdir -p src components utils public styles docs
+   ```
+1. **Extract Files**:
+- Copy each file content from the sections above
+- Save with the exact filenames and paths shown
+- Preserve the directory structure
+1. **Install Dependencies**:
+   
+   ```bash
+   npm install
+   # OR pip install -r requirements.txt for Python
+   ```
+1. **Run Project**:
+   
+   ```bash
+   npm start
+   # OR python app.py for Python
+   ```
+
+## 🔄 PACKAGING INSTRUCTIONS
+
+To package an existing project into this template:
+
+1. **Extract Metadata**: Fill in project name, version, description
+1. **List Dependencies**: Copy from package.json or requirements.txt
+1. **Document Structure**: Map your file structure to the template
+1. **Copy File Contents**: Place each file’s content in the appropriate section
+1. **Add Setup Instructions**: Document any special setup steps
+1. **Include Environment Variables**: List any required env vars
+1. **Add Documentation**: Include usage instructions and troubleshooting
+
+## 📝 TEMPLATE USAGE EXAMPLES
+
+### For React Apps:
+
+```yaml
+type: "react-app"
+dependencies: {
+  "react": "^18.0.0",
+  "react-dom": "^18.0.0"
+}
+buildCommands: "npm run build"
+```
+
+### For Python Apps:
+
+```yaml
+type: "python-app"
+runtime: "python"
+version: ">=3.8"
+packageManager: "pip"
+setupCommands: "pip install -r requirements.txt"
+```
+
+### For Static Sites:
+
+```yaml
+type: "static-site"
+runtime: "none"
+buildCommands: "none"
+deployTarget: "github-pages"
+```
+
+-----
+
+## 🤖 AI AGENT INSTRUCTIONS
+
+When you receive a project packaged in this template:
+
+1. **Parse Metadata**: Understand project type and requirements
+1. **Check Complexity Level**: Adapt setup process based on complexity rating
+1. **Create Structure**: Use the project structure section to create directories
+1. **Extract Files**: Copy file contents to appropriate locations with exact paths
+1. **Handle Secrets**:
+- Create `.env` file from environment secrets section
+- Prompt user to provide actual API keys/secrets
+- NEVER use placeholder values in production
+1. **Install Dependencies**: Run the deployment commands provided
+1. **Database Setup**: If complexity indicates database, set up schema/migrations
+1. **Configure Environment**: Set up any environment variables
+1. **Test Setup**: Run the project using provided commands
+1. **Verify**: Ensure all features work as documented
+1. **Show Preview**: Launch development server and display running application
+
+### For Different Project Types:
+
+**Simple Projects** (single scripts, static sites):
+
+- Just extract files and run
+- Minimal setup required
+
+**Moderate Projects** (SPAs, APIs):
+
+- Install dependencies
+- Set up environment variables
+- Run development server
+
+**Complex Projects** (full-stack, databases):
+
+- Set up database connections
+- Run migrations/seeds
+- Configure authentication
+- Set up multiple services
+- Check all external API integrations
+
+**Enterprise Projects** (microservices, Docker):
+
+- Use Docker compose if provided
+- Set up service orchestration
+- Configure networking
+- Handle multiple databases/services
+
+This template ensures complete portability and easy reconstruction of projects across different environments and AI agents.
