@@ -6,11 +6,14 @@ import TipsCard from "@/components/TipsCard";
 import FAQSection from "@/components/FAQSection";
 import TranscriptionHistory from "@/components/TranscriptionHistory";
 import UpgradeCard from "@/components/auth/UpgradeCard";
+import { MobileHeader } from "@/components/MobileHeader";
+import { SessionHistory } from "@/components/SessionHistory";
 import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { transcribe, TranscriptionResponse } from "@/lib/transcription";
 import { useAuth } from "@/contexts/AuthContext";
+import AuthModal from "@/components/auth/AuthModal";
 
 export default function Home() {
   const { 
@@ -28,6 +31,8 @@ export default function Home() {
   const [contentTags, setContentTags] = useState<string[] | null>(null);
   const [contentTitle, setContentTitle] = useState<string | null>(null);
   const [showUpgradeCard, setShowUpgradeCard] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const queryClient = useQueryClient();
   
   const transcriptionMutation = useMutation({
@@ -41,6 +46,17 @@ export default function Home() {
       setContentTitle(data.content_title || null);
       setErrorMessage("");
       console.log("Transcription completed successfully:", data);
+      
+      // Add to session history for non-authenticated users
+      if (!isAuthenticated && (window as any).addSessionTranscription) {
+        (window as any).addSessionTranscription({
+          tiktok_url: url,
+          transcription_text: data.text,
+          formatted_text: data.formatted_text,
+          content_title: data.content_title
+        });
+      }
+      
       // Invalidate transcriptions query to refresh history
       queryClient.invalidateQueries({ queryKey: ["/api/transcriptions"] });
     },
@@ -113,73 +129,80 @@ export default function Home() {
     setShowUpgradeCard(false);
   };
 
+  const handleUpgradePrompt = () => {
+    setAuthMode("signup");
+    setShowAuthModal(true);
+  };
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-6 py-12 max-w-4xl">
-        {/* Clean Material Design Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-light text-foreground tracking-wide mb-4">
-            TikTok Transcriber
-          </h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Transform TikTok videos into readable, searchable text with AI-powered transcription
-          </p>
-        </div>
-
-        {/* Main Content - Clean, Focused Layout */}
-        <div className="space-y-8">
-          {/* Primary Action Card - Material Design elevation */}
-          <div className="bg-card rounded-2xl shadow-sm border border-border/50 overflow-hidden">
-            <div className="p-8">
-              <TranscriptionForm onSubmit={handleSubmit} />
+    <div className="min-h-screen">
+      <MobileHeader />
+      
+      <main className="mobile-safe py-6 space-y-6">
+        {/* Primary Action Card - Elevated with glacier theme */}
+        <div className="glacier-card rounded-2xl overflow-hidden">
+          <div className="p-6">
+            <div className="text-center mb-6">
+              <h2 className="text-xl font-medium text-gray-900 mb-2">
+                Start Transcribing
+              </h2>
+              <p className="text-sm text-gray-600">
+                Paste your TikTok video URL below
+              </p>
             </div>
+            <TranscriptionForm onSubmit={handleSubmit} />
           </div>
-
-          {/* Dynamic Content States */}
-          {transcriptionMutation.isPending && (
-            <div className="bg-card/30 rounded-2xl p-12 border border-border/30">
-              <LoadingIndicator />
-            </div>
-          )}
-
-          {errorMessage && (
-            <div className="rounded-2xl overflow-hidden">
-              <ErrorMessage errorText={errorMessage} />
-            </div>
-          )}
-
-          {transcriptionResult && (
-            <div className="rounded-2xl overflow-hidden">
-              <ResultContainer 
-                transcriptionText={transcriptionResult}
-                formattedText={formattedText}
-                videoType={videoType}
-                keyTakeaway={keyTakeaway}
-                contentTags={contentTags}
-                contentTitle={contentTitle}
-                onNewTranscription={resetUI} 
-              />
-            </div>
-          )}
-
-          {/* Recent Transcriptions for authenticated users */}
-          {isAuthenticated && (
-            <div className="bg-card rounded-2xl shadow-sm border border-border/50 overflow-hidden">
-              <div className="p-6 border-b border-border/20">
-                <h2 className="text-xl font-medium text-foreground">Recent Transcriptions</h2>
-                <p className="text-sm text-muted-foreground mt-1">Your recently processed videos</p>
-              </div>
-              <TranscriptionHistory onSelectTranscription={handleSelectFromHistory} />
-            </div>
-          )}
         </div>
 
-        {/* Secondary Information - Material Design collapsed cards at bottom */}
-        <div className="mt-20 space-y-6">
+        {/* Dynamic Content States */}
+        {transcriptionMutation.isPending && (
+          <div className="glacier-card rounded-2xl p-8">
+            <LoadingIndicator />
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="glacier-card rounded-2xl overflow-hidden">
+            <ErrorMessage errorText={errorMessage} />
+          </div>
+        )}
+
+        {transcriptionResult && (
+          <div className="glacier-card rounded-2xl overflow-hidden">
+            <ResultContainer 
+              transcriptionText={transcriptionResult}
+              formattedText={formattedText}
+              videoType={videoType}
+              keyTakeaway={keyTakeaway}
+              contentTags={contentTags}
+              contentTitle={contentTitle}
+              onNewTranscription={resetUI} 
+            />
+          </div>
+        )}
+
+        {/* Session History for non-authenticated users */}
+        {!isAuthenticated && (
+          <SessionHistory onUpgradePrompt={handleUpgradePrompt} />
+        )}
+
+        {/* Recent Transcriptions for authenticated users */}
+        {isAuthenticated && (
+          <div className="glacier-card rounded-2xl overflow-hidden">
+            <div className="p-6 border-b border-gray-100">
+              <h2 className="text-xl font-medium text-gray-900">Recent Transcriptions</h2>
+              <p className="text-sm text-gray-600 mt-1">Your recently processed videos</p>
+            </div>
+            <TranscriptionHistory onSelectTranscription={handleSelectFromHistory} />
+          </div>
+        )}
+
+        {/* Secondary Information - Collapsed cards at bottom */}
+        <div className="mt-16 space-y-4">
           <TipsCard />
           <FAQSection />
         </div>
-      </div>
+      </main>
 
       {/* Upgrade Modal */}
       {showUpgradeCard && (
@@ -188,6 +211,13 @@ export default function Home() {
           onUpgrade={handleUpgrade} 
         />
       )}
+
+      {/* Auth Modal */}
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        defaultView={authMode}
+      />
     </div>
   );
 }

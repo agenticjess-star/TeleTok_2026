@@ -117,22 +117,14 @@ function AuthWrapper() {
     completeOnboarding,
     firstTranscriptionCompleted
   } = useAuth();
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   useEffect(() => {
-    // Show auth modal if not authenticated
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
+    // Show welcome modal for first-time users who aren't onboarded yet
+    if (isAuthenticated && isFirstTimeUser) {
+      setShowWelcomeModal(true);
     } else {
-      setShowAuthModal(false);
-      
-      // Show welcome modal for first-time users who aren't onboarded yet
-      if (isFirstTimeUser) {
-        setShowWelcomeModal(true);
-      } else {
-        setShowWelcomeModal(false);
-      }
+      setShowWelcomeModal(false);
     }
   }, [isAuthenticated, isFirstTimeUser]);
 
@@ -143,18 +135,7 @@ function AuthWrapper() {
 
   return (
     <>
-      <SidebarProvider>
-        <AppSidebar />
-        <SidebarInset className="bg-background">
-          <div className="p-4">
-            <Router />
-          </div>
-        </SidebarInset>
-      </SidebarProvider>
-      <AuthModal 
-        isOpen={showAuthModal} 
-        onClose={() => setShowAuthModal(false)} 
-      />
+      <Router />
       <WelcomeModal 
         isOpen={showWelcomeModal} 
         onClose={() => setShowWelcomeModal(false)}

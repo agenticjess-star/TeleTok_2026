@@ -107,7 +107,7 @@ export default function TranscriptionForm({ onSubmit }: TranscriptionFormProps) 
         <Button 
           type="submit"
           size="lg"
-          className="w-full h-14 text-lg font-medium rounded-xl bg-primary hover:bg-primary/90 transition-all duration-200 shadow-sm hover:shadow-md"
+          className="w-full h-14 text-lg font-medium rounded-xl elevated-button"
         >
           Transcribe Video
         </Button>
