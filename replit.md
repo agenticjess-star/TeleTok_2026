@@ -8,6 +8,42 @@ TikTok Transcriber is a comprehensive web application that converts TikTok video
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (August 27, 2025)
+
+✓ Completed mobile-first redesign with glacier purple/salmon theme
+✓ Renamed to "TTT" with streamlined mobile header and hamburger menu  
+✓ Applied Material Design elevation with glass-morphism effects
+✓ Improved transcription flow - loading states are now central and results prominently displayed
+✓ Added "Transcribe Another Video" button after successful transcription
+✓ Session history only shows when no active transcription is in progress
+✓ Created collapsible Help drawer for tips and FAQ (moved from main page)
+✓ Enhanced LoadingIndicator with glacier theme and better progress visualization
+✓ Fixed import issues and button styling throughout the application
+
+## Project Portability
+
+### Authentication & Database Setup
+The project uses Supabase for authentication and PostgreSQL for data storage:
+
+**Current Setup:**
+- Supabase Auth: Handles user registration, login, and session management
+- Supabase Database: PostgreSQL hosted on Supabase platform
+- Environment variables: SUPABASE_URL and SUPABASE_ANON_KEY required
+
+**Portability Options:**
+1. **Supabase Migration**: Project can be moved between Supabase projects by updating environment variables
+2. **Self-hosted Database**: Can migrate to any PostgreSQL instance with minimal code changes
+3. **Alternative Auth**: Supabase Auth can be replaced with other providers (Auth0, Firebase Auth, etc.)
+
+**Required Environment Variables:**
+- SUPABASE_URL: Your Supabase project URL
+- SUPABASE_ANON_KEY: Your Supabase anon key
+- GOOGLE_AI_API_KEY: For AI formatting (optional, has fallback)
+- ASSEMBLYAI_API_KEY: For speech-to-text transcription
+
+**Database Schema:** 
+Managed through Drizzle ORM with migration files, making database setup portable across environments.
+
 ## System Architecture
 
 ### Frontend Architecture

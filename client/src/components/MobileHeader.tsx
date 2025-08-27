@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import AuthModal from "@/components/auth/AuthModal";
+import { HelpDrawer } from "@/components/HelpDrawer";
 
 export function MobileHeader() {
   const { user, isAuthenticated, signOut } = useAuth();

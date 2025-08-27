@@ -14,6 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { transcribe, TranscriptionResponse } from "@/lib/transcription";
 import { useAuth } from "@/contexts/AuthContext";
 import AuthModal from "@/components/auth/AuthModal";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
   const { 
@@ -168,26 +169,39 @@ export default function Home() {
         )}
 
         {transcriptionResult && (
-          <div className="glacier-card rounded-2xl overflow-hidden">
-            <ResultContainer 
-              transcriptionText={transcriptionResult}
-              formattedText={formattedText}
-              videoType={videoType}
-              keyTakeaway={keyTakeaway}
-              contentTags={contentTags}
-              contentTitle={contentTitle}
-              onNewTranscription={resetUI} 
-            />
-          </div>
+          <>
+            <div className="glacier-card rounded-2xl overflow-hidden">
+              <ResultContainer 
+                transcriptionText={transcriptionResult}
+                formattedText={formattedText}
+                videoType={videoType}
+                keyTakeaway={keyTakeaway}
+                contentTags={contentTags}
+                contentTitle={contentTitle}
+                onNewTranscription={resetUI} 
+              />
+            </div>
+            
+            {/* New Transcription Button - Prominently displayed */}
+            <div className="text-center mt-6">
+              <Button 
+                onClick={resetUI}
+                size="lg"
+                className="elevated-button px-8 py-3 text-lg font-medium rounded-xl"
+              >
+                Transcribe Another Video
+              </Button>
+            </div>
+          </>
         )}
 
-        {/* Session History for non-authenticated users */}
-        {!isAuthenticated && (
+        {/* Session History for non-authenticated users - Only show when no active transcription */}
+        {!isAuthenticated && !transcriptionMutation.isPending && !transcriptionResult && (
           <SessionHistory onUpgradePrompt={handleUpgradePrompt} />
         )}
 
-        {/* Recent Transcriptions for authenticated users */}
-        {isAuthenticated && (
+        {/* Recent Transcriptions for authenticated users - Only show when no active transcription */}
+        {isAuthenticated && !transcriptionMutation.isPending && !transcriptionResult && (
           <div className="glacier-card rounded-2xl overflow-hidden">
             <div className="p-6 border-b border-gray-100">
               <h2 className="text-xl font-medium text-gray-900">Recent Transcriptions</h2>
@@ -196,12 +210,6 @@ export default function Home() {
             <TranscriptionHistory onSelectTranscription={handleSelectFromHistory} />
           </div>
         )}
-
-        {/* Secondary Information - Collapsed cards at bottom */}
-        <div className="mt-16 space-y-4">
-          <TipsCard />
-          <FAQSection />
-        </div>
       </main>
 
       {/* Upgrade Modal */}

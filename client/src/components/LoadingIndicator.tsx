@@ -24,42 +24,56 @@ export default function LoadingIndicator() {
   }, []);
   
   return (
-    <div className="my-6 p-6 bg-gray-50 border border-gray-100 rounded-lg flex flex-col items-center">
-      <div className="animate-spin mb-4">
-        <Loader2 size={32} className="text-primary" />
+    <div className="py-12 px-6 flex flex-col items-center text-center">
+      <div className="relative mb-8">
+        <div className="w-20 h-20 rounded-full border-4 border-purple-200 border-t-purple-500 animate-spin"></div>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 opacity-60 glacier-glow"></div>
+        </div>
       </div>
       
-      <h3 className="text-lg font-medium text-gray-800 mb-2">Transcribing your TikTok video...</h3>
+      <h2 className="text-2xl font-medium text-gray-900 mb-3">Processing Your Video</h2>
+      <p className="text-gray-600 mb-8 max-w-sm">
+        Converting TikTok video to readable text using AI transcription
+      </p>
       
-      <div className="w-full max-w-md mb-4">
-        <Progress value={progress} className="h-2" />
+      <div className="w-full max-w-md mb-6">
+        <Progress value={progress} className="h-3 bg-gray-200" />
+        <p className="text-xs text-gray-500 mt-2">{Math.round(progress)}% complete</p>
       </div>
       
-      <div className="space-y-3 w-full max-w-md">
+      <div className="space-y-4 w-full max-w-md">
         <div className="flex items-center text-sm">
-          <div className="w-5 h-5 mr-2 rounded-full bg-primary/20 flex items-center justify-center">
-            <div className={`w-3 h-3 rounded-full ${progress > 10 ? 'bg-primary' : 'bg-gray-300'}`}></div>
+          <div className="w-6 h-6 mr-3 rounded-full bg-purple-100 flex items-center justify-center">
+            <div className={`w-3 h-3 rounded-full transition-colors ${progress > 10 ? 'bg-purple-500' : 'bg-gray-300'}`}></div>
           </div>
-          <span className={progress > 10 ? 'text-gray-800' : 'text-gray-500'}>Downloading TikTok video</span>
+          <span className={`font-medium transition-colors ${progress > 10 ? 'text-gray-900' : 'text-gray-500'}`}>Downloading TikTok video</span>
         </div>
         
         <div className="flex items-center text-sm">
-          <div className="w-5 h-5 mr-2 rounded-full bg-primary/20 flex items-center justify-center">
-            <div className={`w-3 h-3 rounded-full ${progress > 40 ? 'bg-primary' : 'bg-gray-300'}`}></div>
+          <div className="w-6 h-6 mr-3 rounded-full bg-purple-100 flex items-center justify-center">
+            <div className={`w-3 h-3 rounded-full transition-colors ${progress > 40 ? 'bg-purple-500' : 'bg-gray-300'}`}></div>
           </div>
-          <span className={progress > 40 ? 'text-gray-800' : 'text-gray-500'}>Extracting audio content</span>
+          <span className={`font-medium transition-colors ${progress > 40 ? 'text-gray-900' : 'text-gray-500'}`}>Extracting audio content</span>
         </div>
         
         <div className="flex items-center text-sm">
-          <div className="w-5 h-5 mr-2 rounded-full bg-primary/20 flex items-center justify-center">
-            <div className={`w-3 h-3 rounded-full ${progress > 60 ? 'bg-primary' : 'bg-gray-300'}`}></div>
+          <div className="w-6 h-6 mr-3 rounded-full bg-purple-100 flex items-center justify-center">
+            <div className={`w-3 h-3 rounded-full transition-colors ${progress > 60 ? 'bg-purple-500' : 'bg-gray-300'}`}></div>
           </div>
-          <span className={progress > 60 ? 'text-gray-800' : 'text-gray-500'}>Converting speech to text</span>
+          <span className={`font-medium transition-colors ${progress > 60 ? 'text-gray-900' : 'text-gray-500'}`}>Converting speech to text</span>
+        </div>
+        
+        <div className="flex items-center text-sm">
+          <div className="w-6 h-6 mr-3 rounded-full bg-purple-100 flex items-center justify-center">
+            <div className={`w-3 h-3 rounded-full transition-colors ${progress > 80 ? 'bg-purple-500' : 'bg-gray-300'}`}></div>
+          </div>
+          <span className={`font-medium transition-colors ${progress > 80 ? 'text-gray-900' : 'text-gray-500'}`}>AI formatting & analysis</span>
         </div>
       </div>
       
-      <p className="text-gray-500 text-sm mt-4 text-center">
-        This might take a minute or two depending on the video length and internet speed.
+      <p className="text-gray-500 text-xs mt-8 max-w-xs">
+        This usually takes 30-60 seconds depending on video length
       </p>
     </div>
   );
