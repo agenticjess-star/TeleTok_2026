@@ -35,13 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Load session on initial render
     const loadSession = async () => {
       try {
-        const { data, error } = await apiRequest("/api/auth/session", { method: "GET" });
-        
-        if (error) {
-          console.error("Error fetching session:", error);
-          setIsLoading(false);
-          return;
-        }
+        const response = await apiRequest("GET", "/api/auth/session");
+        const data = await response.json();
         
         if (data && data.session) {
           setSession(data.session);
@@ -62,12 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     
     try {
-      const { data, error } = await apiRequest("/api/auth/profile", { method: "GET" });
-      
-      if (error) {
-        console.error("Error fetching user profile:", error);
-        return;
-      }
+      const response = await apiRequest("GET", "/api/auth/profile");
+      const data = await response.json();
       
       setUserProfile(data.profile);
       setIsFirstTimeUser(!data.profile.is_onboarded);
@@ -80,19 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (formData: SignUpFormValues) => {
     try {
       setIsLoading(true);
-      const { data, error } = await apiRequest("/api/auth/signup", {
-        method: "POST",
-        body: formData,
-      });
-      
-      if (error) {
-        toast({
-          title: "Sign up failed",
-          description: error.message || "Something went wrong",
-          variant: "destructive",
-        });
-        return { error };
-      }
+      const response = await apiRequest("POST", "/api/auth/signup", formData);
+      const data = await response.json();
       
       toast({
         title: "Account created",
@@ -115,19 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (formData: SignInFormValues) => {
     try {
       setIsLoading(true);
-      const { data, error } = await apiRequest("/api/auth/signin", {
-        method: "POST",
-        body: formData,
-      });
-      
-      if (error) {
-        toast({
-          title: "Sign in failed",
-          description: error.message || "Invalid email or password",
-          variant: "destructive",
-        });
-        return { error };
-      }
+      const response = await apiRequest("POST", "/api/auth/signin", formData);
+      const data = await response.json();
       
       setSession(data.session);
       setUser(data.session.user);
@@ -154,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     try {
       setIsLoading(true);
-      await apiRequest("/api/auth/signout", { method: "POST" });
+      await apiRequest("POST", "/api/auth/signout");
       setSession(null);
       setUser(null);
       setUserProfile(null);
@@ -179,14 +148,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     
     try {
-      const { data, error } = await apiRequest("/api/auth/complete-onboarding", {
-        method: "POST",
-      });
-      
-      if (error) {
-        console.error("Error completing onboarding:", error);
-        return;
-      }
+      const response = await apiRequest("POST", "/api/auth/complete-onboarding");
+      const data = await response.json();
       
       setIsFirstTimeUser(false);
       
@@ -201,15 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user || firstTranscriptionCompleted) return;
     
     try {
-      const { data, error } = await apiRequest("/api/auth/first-transcription", {
-        method: "POST",
-        body: { completed: value }
-      });
-      
-      if (error) {
-        console.error("Error updating first transcription status:", error);
-        return;
-      }
+      const response = await apiRequest("POST", "/api/auth/first-transcription", { completed: value });
+      const data = await response.json();
       
       setFirstTranscriptionDone(value);
     } catch (error) {
