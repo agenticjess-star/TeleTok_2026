@@ -23,10 +23,9 @@ export function HelpDrawer() {
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-900">
-          <HelpCircle className="h-4 w-4 mr-1" />
-          Help
-        </Button>
+        <div className="cursor-pointer">
+          <HelpCircle className="h-5 w-5" />
+        </div>
       </SheetTrigger>
       <SheetContent className="w-full sm:w-[400px]">
         <SheetHeader>

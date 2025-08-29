@@ -13,6 +13,7 @@ import AuthModal from "./components/auth/AuthModal";
 import WelcomeModal from "./components/auth/WelcomeModal";
 import { useAuth } from "./contexts/AuthContext";
 import UserMenu from "./components/auth/UserMenu";
+import { DockNavigation } from "./components/DockNavigation";
 import { 
   SidebarProvider, 
   Sidebar, 
@@ -136,6 +137,7 @@ function AuthWrapper() {
   return (
     <>
       <Router />
+      <DockNavigation />
       <WelcomeModal 
         isOpen={showWelcomeModal} 
         onClose={() => setShowWelcomeModal(false)}
