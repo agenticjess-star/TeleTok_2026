@@ -1,0 +1,39 @@
+. Service Enablement:
+
+Vertex AI API: You'll need to enable the Vertex AI API in your Google Cloud project. This will allow you to use the Vertex AI services for embedding and search.
+Cloud SQL API: Ensure the Cloud SQL API is enabled to manage your PostgreSQL database.
+2. Front-End Implementation (Cloud Run 'frontend'):
+
+User Interface: Develop the UI components for:
+Adding notes (with the features you described: copy block, add file/media, auto-format, chat with AI, variable block, upload thread).
+Displaying notes in the 'Weave' feed.
+Search functionality.
+API Calls: Implement API calls to the back end to:
+Send new note content (including URLs, text, files) for processing.
+Send search queries to the back end.
+3. Back-End Implementation (Cloud Run 'backend'):
+
+Content Extraction:
+When a URL is received, use a library like Beautiful Soup or Scrapy (if python) to extract the relevant content (text, images, videos) from the web page.
+Vectorization and Embedding:
+Send the extracted content to Vertex AI to generate embeddings. You'll use the Vertex AI API for this. Choose an appropriate embedding model based on your needs (text embedding models are available).
+Data Storage:
+Store the extracted content and the generated embeddings in your PostgreSQL database. Consider using a vector extension for PostgreSQL to optimize vector similarity searches.
+Search Implementation:
+When a search query is received, use Vertex AI Search to perform a similarity search on the embeddings stored in your database.
+Retrieve the relevant notes based on the search results.
+AI Formatting:
+For the 'auto-format' feature, send the note content to Vertex AI's large language models (LLMs) with a prompt to format the text logically. You'll need to design effective prompts to achieve the desired formatting.
+Thread Uploading:
+Handle the uploaded thread data (JSON or raw text). Parse the data and format it into chat bubbles before storing it.
+4. Connecting to Vertex AI Search:
+
+The backend service needs to use the Vertex AI Search API to index the content and embeddings. You'll need to create a data store in Vertex AI Search and configure it to connect to your PostgreSQL database.
+When new content is added, update the index in Vertex AI Search.
+When a search query is received, use the Vertex AI Search API to query the index and retrieve the relevant results.
+Important Considerations:
+
+Security: Securely store your Vertex AI API keys and database credentials using Secret Manager.
+Scalability: Cloud Run will automatically scale your back-end service based on traffic. Ensure your database is also configured to scale appropriately.
+Error Handling: Implement robust error handling to gracefully handle failures during content extraction, embedding generation, and search.
+This is a high-level overview. Each of these steps involves more detailed implementation and configuration. Refer to the Google Cloud documentation for specific instructions and code examples. The links you provided are a good starting point for understanding how to use Vertex AI Search.
