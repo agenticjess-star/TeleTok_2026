@@ -69,37 +69,25 @@ export default function TranscriptionForm({ onSubmit }: TranscriptionFormProps) 
   };
 
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-2xl font-light text-foreground mb-2">Start Transcribing</h2>
-        <p className="text-muted-foreground">Paste your TikTok video URL below</p>
-      </div>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
+    <div className="w-full max-w-2xl mx-auto">
+      <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
+        <div className="flex-1 relative group">
           <Input
             type="text"
             id="tiktokUrl"
-            className={`h-14 text-lg px-6 rounded-xl border-2 transition-all duration-200 focus:ring-0 ${
-              urlError 
-                ? 'border-destructive focus:border-destructive' 
-                : 'border-border focus:border-primary'
+            className={`h-14 text-base px-6 premium-input shadow-sm ${
+              urlError ? 'border-red-500 focus:ring-red-500/10' : ''
             }`}
-            placeholder="https://vm.tiktok.com/..."
+            placeholder="Paste TikTok link here..."
             value={inputUrl}
             onChange={handleInputChange}
             required
             aria-invalid={urlError ? "true" : "false"}
-            aria-describedby={urlError ? "url-error" : "url-hint"}
           />
-          
-          {urlError ? (
-            <p id="url-error" className="text-sm text-destructive flex items-center gap-2 px-2">
-              <AlertCircle className="h-4 w-4" />
+          {urlError && (
+            <p className="absolute -bottom-6 left-2 text-xs text-red-500 flex items-center gap-1">
+              <AlertCircle className="h-3 w-3" />
               {urlError}
-            </p>
-          ) : (
-            <p id="url-hint" className="text-sm text-muted-foreground px-2">
-              Example: https://vm.tiktok.com/ZNdLdh9ec/
             </p>
           )}
         </div>
@@ -107,11 +95,16 @@ export default function TranscriptionForm({ onSubmit }: TranscriptionFormProps) 
         <Button 
           type="submit"
           size="lg"
-          className="w-full h-14 text-lg font-medium rounded-xl elevated-button"
+          className="h-14 px-8 text-base font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 premium-button shadow-lg shadow-slate-200"
         >
-          Transcribe Video
+          Transcribe
         </Button>
       </form>
+      {!urlError && (
+        <p className="mt-4 text-center text-xs text-slate-400 font-medium">
+          Try: https://vm.tiktok.com/ZNdLdh9ec/
+        </p>
+      )}
     </div>
   );
 }

@@ -2,19 +2,17 @@ import TranscriptionForm from "@/components/TranscriptionForm";
 import LoadingIndicator from "@/components/LoadingIndicator";
 import ResultContainer from "@/components/ResultContainer";
 import ErrorMessage from "@/components/ErrorMessage";
-import TipsCard from "@/components/TipsCard";
-import FAQSection from "@/components/FAQSection";
 import TranscriptionHistory from "@/components/TranscriptionHistory";
 import UpgradeCard from "@/components/auth/UpgradeCard";
 import { MobileHeader } from "@/components/MobileHeader";
 import { SessionHistory } from "@/components/SessionHistory";
 import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import { transcribe, TranscriptionResponse } from "@/lib/transcription";
 import { useAuth } from "@/contexts/AuthContext";
 import AuthModal from "@/components/auth/AuthModal";
 import { Button } from "@/components/ui/button";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function Home() {
   const { 
@@ -46,9 +44,7 @@ export default function Home() {
       setContentTags(data.content_tags || null);
       setContentTitle(data.content_title || null);
       setErrorMessage("");
-      console.log("Transcription completed successfully:", data);
       
-      // Add to session history for non-authenticated users
       if (!isAuthenticated && (window as any).addSessionTranscription) {
         (window as any).addSessionTranscription({
           tiktok_url: url,
@@ -58,31 +54,11 @@ export default function Home() {
         });
       }
       
-      // Invalidate transcriptions query to refresh history
       queryClient.invalidateQueries({ queryKey: ["/api/transcriptions"] });
     },
     onError: (error) => {
-      console.error("Transcription error:", error);
-      
-      // Extract more detailed error message if possible
       let errorMsg = "An unknown error occurred during transcription";
-      
-      if (error instanceof Error) {
-        errorMsg = error.message;
-      }
-      
-      // Check if error response has more details
-      try {
-        if ('cause' in error && error.cause && typeof error.cause === 'object') {
-          const cause = error.cause as any;
-          if (cause.data && cause.data.error) {
-            errorMsg = cause.data.error;
-          }
-        }
-      } catch (parseError) {
-        console.error("Error parsing error details:", parseError);
-      }
-      
+      if (error instanceof Error) errorMsg = error.message;
       setErrorMessage(errorMsg);
     }
   });
@@ -104,29 +80,20 @@ export default function Home() {
     transcriptionMutation.reset();
   };
 
-  // Handler to set transcription from history
   const handleSelectFromHistory = (text: string) => {
     setTranscriptionResult(text);
     setErrorMessage("");
-    // Reset mutation state but keep the result
     transcriptionMutation.reset();
   };
   
-
-  
-  // Check if this is a user's first successful transcription
   useEffect(() => {
     if (isAuthenticated && transcriptionResult && !firstTranscriptionCompleted) {
-      // Mark first transcription as completed
       setFirstTranscriptionCompleted(true);
-      // Show upgrade card after first successful transcription
       setShowUpgradeCard(true);
     }
   }, [isAuthenticated, transcriptionResult, firstTranscriptionCompleted, setFirstTranscriptionCompleted]);
   
   const handleUpgrade = () => {
-    // This would integrate with your payment provider in a real implementation
-    console.log("User clicked upgrade");
     setShowUpgradeCard(false);
   };
 
@@ -136,91 +103,131 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-20">
       <MobileHeader />
       
-      <main className="mobile-safe py-6 space-y-6">
-        {/* Primary Action Card - Elevated with glacier theme */}
-        <div className="glacier-card rounded-2xl overflow-hidden">
-          <div className="p-6">
-            <div className="text-center mb-6">
-              <h2 className="text-xl font-medium text-gray-900 mb-2">
-                Start Transcribing
-              </h2>
-              <p className="text-sm text-gray-600">
-                Paste your TikTok video URL below
-              </p>
-            </div>
+      <main className="mobile-safe py-12 space-y-12 page-enter">
+        {/* Hero Section */}
+        <section className="text-center space-y-4">
+          <motion.h1 
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            className="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900"
+          >
+            TikTok Transcriber
+          </motion.h1>
+          <motion.p 
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
+            className="text-lg text-slate-500 max-w-2xl mx-auto"
+          >
+            Transform any TikTok video into structured, readable text in seconds.
+            Clean, fast, and intelligent.
+          </motion.p>
+        </section>
+
+        {/* Primary Action Card */}
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="premium-card p-1 overflow-hidden"
+        >
+          <div className="p-8">
             <TranscriptionForm onSubmit={handleSubmit} />
           </div>
-        </div>
+        </motion.div>
 
         {/* Dynamic Content States */}
-        {transcriptionMutation.isPending && (
-          <div className="glacier-card rounded-2xl p-8">
-            <LoadingIndicator />
-          </div>
-        )}
+        <AnimatePresence mode="wait">
+          {transcriptionMutation.isPending && (
+            <motion.div 
+              key="loading"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="premium-card p-12 text-center"
+            >
+              <LoadingIndicator />
+            </motion.div>
+          )}
 
-        {errorMessage && (
-          <div className="glacier-card rounded-2xl overflow-hidden">
-            <ErrorMessage errorText={errorMessage} />
-          </div>
-        )}
+          {errorMessage && (
+            <motion.div 
+              key="error"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="premium-card overflow-hidden"
+            >
+              <ErrorMessage errorText={errorMessage} />
+            </motion.div>
+          )}
 
-        {transcriptionResult && (
-          <>
-            <div className="glacier-card rounded-2xl overflow-hidden">
-              <ResultContainer 
-                transcriptionText={transcriptionResult}
-                formattedText={formattedText}
-                videoType={videoType}
-                keyTakeaway={keyTakeaway}
-                contentTags={contentTags}
-                contentTitle={contentTitle}
-                onNewTranscription={resetUI} 
-              />
-            </div>
-            
-            {/* New Transcription Button - Prominently displayed */}
-            <div className="text-center mt-6">
-              <Button 
-                onClick={resetUI}
-                size="lg"
-                className="elevated-button px-8 py-3 text-lg font-medium rounded-xl"
-              >
-                Transcribe Another Video
-              </Button>
-            </div>
-          </>
-        )}
+          {transcriptionResult && (
+            <motion.div 
+              key="result"
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: "spring", damping: 25, stiffness: 100 }}
+              className="space-y-8"
+            >
+              <div className="premium-card overflow-hidden">
+                <ResultContainer 
+                  transcriptionText={transcriptionResult}
+                  formattedText={formattedText}
+                  videoType={videoType}
+                  keyTakeaway={keyTakeaway}
+                  contentTags={contentTags}
+                  contentTitle={contentTitle}
+                  onNewTranscription={resetUI} 
+                />
+              </div>
+              
+              <div className="text-center">
+                <Button 
+                  onClick={resetUI}
+                  size="lg"
+                  className="premium-button px-10 h-14 text-lg font-medium rounded-2xl bg-slate-900 text-white hover:bg-slate-800 shadow-xl shadow-slate-200"
+                >
+                  Transcribe Another Video
+                </Button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        {/* Session History for non-authenticated users - Only show when no active transcription */}
-        {!isAuthenticated && !transcriptionMutation.isPending && !transcriptionResult && (
-          <SessionHistory onUpgradePrompt={handleUpgradePrompt} />
-        )}
-
-        {/* Recent Transcriptions for authenticated users - Only show when no active transcription */}
-        {isAuthenticated && !transcriptionMutation.isPending && !transcriptionResult && (
-          <div className="glacier-card rounded-2xl overflow-hidden">
-            <div className="p-6 border-b border-gray-100">
-              <h2 className="text-xl font-medium text-gray-900">Recent Transcriptions</h2>
-              <p className="text-sm text-gray-600 mt-1">Your recently processed videos</p>
-            </div>
-            <TranscriptionHistory onSelectTranscription={handleSelectFromHistory} />
-          </div>
+        {/* History Sections */}
+        {!transcriptionMutation.isPending && !transcriptionResult && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.4 }}
+            className="space-y-12"
+          >
+            {!isAuthenticated ? (
+              <SessionHistory onUpgradePrompt={handleUpgradePrompt} />
+            ) : (
+              <div className="premium-card overflow-hidden">
+                <div className="p-8 border-b border-slate-100">
+                  <h2 className="text-2xl font-semibold text-slate-900">Recent Transcriptions</h2>
+                  <p className="text-slate-500 mt-1">Your recently processed videos</p>
+                </div>
+                <TranscriptionHistory onSelectTranscription={handleSelectFromHistory} />
+              </div>
+            )}
+          </motion.div>
         )}
       </main>
 
-      {/* Upgrade Modal */}
-      {showUpgradeCard && (
-        <UpgradeCard 
-          onClose={() => setShowUpgradeCard(false)} 
-          onUpgrade={handleUpgrade} 
-        />
-      )}
+      <UpgradeCard 
+        isOpen={showUpgradeCard}
+        onClose={() => setShowUpgradeCard(false)} 
+        onUpgrade={handleUpgrade} 
+      />
 
-      {/* Auth Modal */}
       <AuthModal
         isOpen={showAuthModal}
         onClose={() => setShowAuthModal(false)}

@@ -152,69 +152,58 @@ export default function TranscriptionHistory({ onSelectTranscription }: Transcri
   }
 
   return (
-    <Card className="w-full">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-xl flex justify-between items-center">
-          <span>Recent Transcriptions</span>
-          <Button variant="ghost" size="icon" onClick={() => refetch()}>
-            <RefreshCw className="h-4 w-4" />
-            <span className="sr-only">Refresh</span>
-          </Button>
-        </CardTitle>
-        <CardDescription>Your previous transcription history</CardDescription>
-      </CardHeader>
-      <CardContent className="max-h-[500px] overflow-y-auto">
-        {transcriptions.map((transcription: Transcription, index: number) => (
-          <div key={transcription.id} className={cn("mb-4")}>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex justify-between items-start">
-                <h3 className="font-medium text-sm break-all">
-                  <a 
-                    href={transcription.tiktok_url} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="hover:underline text-primary"
-                  >
-                    {truncateUrl(transcription.tiktok_url)}
-                  </a>
-                </h3>
-                <span className="text-xs text-muted-foreground">
-                  {formatDate(transcription.created_at.toString())}
-                </span>
-              </div>
-              
-              <div className="group relative bg-muted p-3 rounded-md text-sm">
-                <p className="whitespace-pre-wrap">{truncateText(transcription.transcription_text)}</p>
-                
-                <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button 
-                    variant="secondary" 
-                    size="icon" 
-                    className="h-7 w-7"
-                    onClick={() => handleCopy(transcription.transcription_text)}
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                    <span className="sr-only">Copy</span>
-                  </Button>
-                  
-                  {onSelectTranscription && (
-                    <Button 
-                      variant="default" 
-                      size="sm"
-                      className="h-7 text-xs"
-                      onClick={() => onSelectTranscription(transcription.transcription_text)}
-                    >
-                      Use This
-                    </Button>
-                  )}
-                </div>
-              </div>
+    <div className="grid gap-4 p-6 sm:p-8">
+      {transcriptions.map((transcription: Transcription) => (
+        <div 
+          key={transcription.id} 
+          className="group relative flex flex-col gap-3 p-5 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-white hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300"
+        >
+          <div className="flex justify-between items-start">
+            <div className="space-y-1">
+              <a 
+                href={transcription.tiktok_url} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-slate-400 uppercase tracking-widest hover:text-primary transition-colors"
+              >
+                TikTok Link
+              </a>
+              <h4 className="font-bold text-slate-900 leading-tight line-clamp-1">
+                {transcription.content_title || "Untitled Video"}
+              </h4>
             </div>
-            
-            {index < transcriptions.length - 1 && <Separator className="my-4" />}
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+              {formatDate(transcription.created_at.toString())}
+            </span>
           </div>
-        ))}
-      </CardContent>
-    </Card>
+          
+          <p className="text-sm text-slate-500 line-clamp-2 leading-relaxed">
+            {truncateText(transcription.transcription_text)}
+          </p>
+          
+          <div className="flex items-center gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-9 px-4 rounded-xl text-slate-600 hover:text-primary hover:bg-primary/5 font-semibold text-xs"
+              onClick={() => handleCopy(transcription.transcription_text)}
+            >
+              <Copy className="h-3.5 w-3.5 mr-2" /> Copy
+            </Button>
+            
+            {onSelectTranscription && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                className="h-9 px-4 rounded-xl text-primary hover:bg-primary/10 font-bold text-xs"
+                onClick={() => onSelectTranscription(transcription.transcription_text)}
+              >
+                View Details
+              </Button>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

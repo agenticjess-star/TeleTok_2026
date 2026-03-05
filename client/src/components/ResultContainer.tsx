@@ -202,66 +202,73 @@ export default function ResultContainer({
   };
 
   return (
-    <div className="mb-8">
-      <Card className="bg-white border-gray-200 shadow-sm mb-4 overflow-hidden">
-        <CardHeader className="flex-row justify-between items-center px-6 py-4 bg-gray-50 border-b">
-          <div>
-            <h3 className="font-semibold text-gray-800 text-lg">Transcription Result</h3>
-            <p className="text-sm text-gray-500">{wordCount} words</p>
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 px-2">
+        <div>
+          <h3 className="text-2xl font-bold tracking-tight text-slate-900">
+            {contentTitle || "Transcription Result"}
+          </h3>
+          <div className="flex items-center gap-3 mt-1">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 uppercase tracking-wider">
+              {videoType || "TikTok Video"}
+            </span>
+            <span className="text-xs text-slate-400 font-medium">{wordCount} words</span>
           </div>
-          <div className="flex space-x-2">
-            <Button 
-              variant="outline" 
-              size="sm"
-              className={`${copied ? 'bg-green-50 text-green-600 border-green-200' : 'text-primary border-primary hover:bg-primary/10'}`}
-              onClick={copyTranscriptionToClipboard}
-            >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4 mr-1" /> Copied
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4 mr-1" /> Copy
-                </>
-              )}
-            </Button>
-            {formattedText && (
-              <Button 
-                variant="outline" 
-                size="sm"
-                className="text-primary border-primary hover:bg-primary/10"
-                onClick={copyAllToClipboard}
-              >
-                <ScrollText className="h-4 w-4 mr-1" /> Copy All
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="p-6">
-          <Tabs 
-            defaultValue="formatted" 
-            value={!formattedText ? "original" : undefined}
-            className="mb-4"
-            onValueChange={(value) => setActiveTab(value)}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="outline" 
+            size="sm"
+            className={`h-10 px-4 rounded-xl border-slate-200 transition-all ${
+              copied ? 'bg-green-50 text-green-600 border-green-200' : 'text-slate-600 hover:bg-slate-50'
+            }`}
+            onClick={copyTranscriptionToClipboard}
           >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="original" className="flex items-center">
-                <FileText className="h-4 w-4 mr-1" /> 
-                <span className="truncate">Original</span>
-              </TabsTrigger>
+            {copied ? (
+              <><Check className="h-4 w-4 mr-2" /> Copied</>
+            ) : (
+              <><Copy className="h-4 w-4 mr-2" /> Copy</>
+            )}
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="h-10 px-4 rounded-xl border-slate-200 text-slate-600 hover:bg-slate-50"
+            onClick={shareTranscription}
+          >
+            <Share2 className="h-4 w-4 mr-2" /> Share
+          </Button>
+        </div>
+      </div>
+
+      <div className="premium-card overflow-hidden bg-white">
+        <Tabs 
+          defaultValue="formatted" 
+          value={!formattedText ? "original" : undefined}
+          onValueChange={(value) => setActiveTab(value)}
+          className="w-full"
+        >
+          <div className="px-6 pt-6">
+            <TabsList className="w-full max-w-md bg-slate-100/50 p-1 rounded-xl">
               <TabsTrigger 
                 value="formatted" 
                 disabled={!formattedText}
-                className="flex items-center"
+                className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all"
               >
-                <FileDigit className="h-4 w-4 mr-1" /> 
-                <span className="truncate">{videoType ? `Formatted` : 'Formatted'}</span>
+                <FileDigit className="h-4 w-4 mr-2" /> AI Summary
+              </TabsTrigger>
+              <TabsTrigger 
+                value="original" 
+                className="flex-1 rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all"
+              >
+                <FileText className="h-4 w-4 mr-2" /> Transcript
               </TabsTrigger>
             </TabsList>
-            
-            <TabsContent value="original" className="mt-4">
-              <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">
+          </div>
+          
+          <div className="p-6">
+            <TabsContent value="original" className="mt-0">
+              <div className="bg-slate-50/50 p-6 rounded-2xl border border-slate-100 text-slate-700 leading-relaxed max-h-[500px] overflow-y-auto">
                 {transcriptionText.split('\n').map((paragraph, index) => (
                   <p key={index} className={index > 0 ? "mt-4" : ""}>
                     {paragraph || <br />}
@@ -270,118 +277,76 @@ export default function ResultContainer({
               </div>
             </TabsContent>
             
-            <TabsContent value="formatted" className="mt-4">
+            <TabsContent value="formatted" className="mt-0 space-y-6">
               {processedFormattedText ? (
-                <div>
-                  {contentTitle && (
-                    <div className="bg-gray-100 p-3 rounded-md border border-gray-200 text-gray-900 mb-3">
-                      <h3 className="text-base font-medium">{contentTitle}</h3>
-                    </div>
-                  )}
-                  
+                <div className="space-y-6">
                   {keyTakeaway && (
-                    <div className="bg-blue-50 p-4 rounded-md border border-blue-100 text-blue-900 mb-4">
-                      <h3 className="text-sm font-medium mb-1">Key Takeaway:</h3>
-                      <p className="text-sm">{keyTakeaway}</p>
+                    <div className="bg-primary/5 p-6 rounded-2xl border border-primary/10 text-slate-900">
+                      <h3 className="text-xs font-bold uppercase tracking-widest text-primary mb-2">Key Takeaway</h3>
+                      <p className="text-lg font-medium leading-snug">{keyTakeaway}</p>
                     </div>
                   )}
                   
                   {contentTags && contentTags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {contentTags.map((tag, index) => {
-                        // Assign different colors to different tag positions
-                        const tagColors = [
-                          "bg-purple-100 text-purple-800 border-purple-200",
-                          "bg-green-100 text-green-800 border-green-200",
-                          "bg-amber-100 text-amber-800 border-amber-200"
-                        ];
-                        const colorClass = tagColors[index % tagColors.length];
-                        
-                        return (
-                          <span 
-                            key={index} 
-                            className={`px-2.5 py-0.5 rounded-full text-xs border ${colorClass}`}
-                          >
-                            {tag}
-                          </span>
-                        );
-                      })}
+                    <div className="flex flex-wrap gap-2 px-1">
+                      {contentTags.map((tag, index) => (
+                        <span 
+                          key={index} 
+                          className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
                     </div>
                   )}
-                  <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-800 max-h-80 overflow-y-auto">
-                    <div className="prose prose-sm max-w-none">
+
+                  <div className="bg-slate-50/50 p-6 rounded-2xl border border-slate-100 text-slate-700 max-h-[500px] overflow-y-auto">
+                    <div className="prose prose-slate max-w-none prose-p:leading-relaxed">
                       {processedFormattedText.split('\n').map((line, index) => {
-                        // Check if line is a heading (starts with #)
                         if (line.startsWith('#')) {
                           const level = line.match(/^#+/)?.[0].length || 1;
                           const text = line.replace(/^#+\s*/, '');
-                          
-                          if (level === 1) {
-                            return <h2 key={index} className="text-xl font-bold mt-4 mb-2">{text}</h2>;
-                          } else if (level === 2) {
-                            return <h3 key={index} className="text-lg font-semibold mt-3 mb-2">{text}</h3>;
-                          } else {
-                            return <h4 key={index} className="text-base font-medium mt-2 mb-1">{text}</h4>;
-                          }
+                          if (level === 1) return <h2 key={index} className="text-2xl font-bold mt-6 mb-4 text-slate-900">{text}</h2>;
+                          if (level === 2) return <h3 key={index} className="text-xl font-bold mt-5 mb-3 text-slate-800">{text}</h3>;
+                          return <h4 key={index} className="text-lg font-semibold mt-4 mb-2 text-slate-800">{text}</h4>;
                         }
-                        
-                        // Check if line is a list item (starts with - or 1.)
                         if (line.match(/^\s*[\-\*]\s+/)) {
                           const text = line.replace(/^\s*[\-\*]\s+/, '');
-                          return <li key={index} className="ml-4">{text}</li>;
+                          return <li key={index} className="ml-4 mb-1">{text}</li>;
                         }
-                        
-                        if (line.match(/^\s*\d+\.\s+/)) {
-                          const text = line.replace(/^\s*\d+\.\s+/, '');
-                          return <li key={index} className="ml-4 list-decimal">{text}</li>;
-                        }
-                        
-                        // Regular paragraph
-                        return line ? <p key={index} className={index > 0 ? "mt-2" : ""}>{line}</p> : <br key={index} />;
+                        return line ? <p key={index} className={index > 0 ? "mt-3" : ""}>{line}</p> : <br key={index} />;
                       })}
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="bg-gray-50 p-4 rounded-md border border-gray-100 text-gray-500 text-center">
-                  <p>AI formatting not available for this transcription</p>
-                  {videoType && videoType.includes("Error") && (
-                    <p className="text-sm mt-2 text-gray-400">{videoType}</p>
-                  )}
+                <div className="py-20 text-center text-slate-400 font-medium">
+                  AI formatting not available
                 </div>
               )}
             </TabsContent>
-          </Tabs>
-        </CardContent>
-        <CardFooter className="px-6 py-4 bg-gray-50 border-t flex justify-between">
-          <div className="flex space-x-2">
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={downloadTranscription}
-              className="text-gray-700 border-gray-300"
-            >
-              <Download className="h-4 w-4 mr-1" /> Download
-            </Button>
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={shareTranscription}
-              className="text-gray-700 border-gray-300"
-            >
-              <Share2 className="h-4 w-4 mr-1" /> Share
-            </Button>
           </div>
+        </Tabs>
+
+        <div className="px-6 py-5 bg-slate-50/50 border-t border-slate-100 flex items-center justify-between">
           <Button 
-            variant="default"
+            variant="ghost" 
+            size="sm"
+            onClick={downloadTranscription}
+            className="text-slate-500 hover:text-slate-900 h-10 px-4 rounded-xl"
+          >
+            <Download className="h-4 w-4 mr-2" /> Download .txt
+          </Button>
+          <Button 
+            variant="ghost"
             size="sm"
             onClick={onNewTranscription}
-            className="bg-primary text-white hover:bg-primary/90"
+            className="text-primary hover:bg-primary/5 h-10 px-4 rounded-xl font-semibold"
           >
-            <RotateCcw className="h-4 w-4 mr-1" /> New Transcription
+            <RotateCcw className="h-4 w-4 mr-2" /> New Video
           </Button>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
