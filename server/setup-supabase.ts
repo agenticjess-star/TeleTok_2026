@@ -129,8 +129,8 @@ export async function setupSupabaseTables() {
         .limit(1);
       
       if (userError) {
-        if (userError.code === '42P01') {
-          console.log('Users table doesn\'t exist, will need to create it');
+        if (userError.code === '42P01' || userError.code === 'PGRST205') {
+          console.log('Users table does not exist in Supabase (PGRST205/42P01), will need to create it');
           needToCreateTables = true;
         } else {
           console.error('Error checking if users table exists:', userError);

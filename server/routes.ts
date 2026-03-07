@@ -53,7 +53,33 @@ GRANT SELECT, INSERT, UPDATE ON public.transcriptions TO anon;
 GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
     `;
     
-    return res.status(200).send(sql);
+    res.setHeader('Content-Type', 'text/html');
+    return res.status(200).send(`
+      <html>
+        <head>
+          <title>Supabase Setup</title>
+          <style>
+            body { font-family: sans-serif; padding: 40px; line-height: 1.6; color: #333; max-width: 800px; mx-auto; }
+            pre { background: #f4f4f4; padding: 20px; border-radius: 8px; overflow-x: auto; border: 1px solid #ddd; }
+            h1 { color: #000; }
+            .copy-btn { background: #000; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <h1>Supabase Database Setup</h1>
+          <p>Copy and run the following SQL in your Supabase SQL Editor to initialize your database tables:</p>
+          <button class="copy-btn" onclick="copySql()">Copy SQL</button>
+          <pre id="sql-code">${sql}</pre>
+          <script>
+            function copySql() {
+              const text = document.getElementById('sql-code').innerText;
+              navigator.clipboard.writeText(text);
+              alert('SQL copied to clipboard!');
+            }
+          </script>
+        </body>
+      </html>
+    `);
   });
   
   // Get transcription history
@@ -93,7 +119,9 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       console.log("Valid TikTok URL format detected:", url);
 
       // Get the AssemblyAI API key from environment variables
-      const assemblyApiKey = process.env.ASSEMBLYAI_API_KEY || process.env.ASSEMBLYAI_KEY;
+      const rawAssemblyKey = process.env.ASSEMBLYAI_API_KEY || process.env.ASSEMBLYAI_KEY || '';
+      const assemblyApiKey = rawAssemblyKey.includes('=') ? rawAssemblyKey.split('=').pop()?.trim().split(' ')[0] : rawAssemblyKey.trim();
+      
       if (!assemblyApiKey) {
         console.log("Error: AssemblyAI API key is not configured. Please check environment variables.");
         return res.status(500).json({ error: "AssemblyAI API key is not configured. Please add ASSEMBLYAI_API_KEY to your secrets." });
@@ -144,7 +172,8 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       let contentTitle = "";
       try {
         // Get the Gemini API key from environment variables
-        const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY;
+        const rawGeminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || '';
+        const geminiApiKey = rawGeminiKey.includes('=') ? rawGeminiKey.split('=').pop()?.trim().split(' ')[0] : rawGeminiKey.trim();
         
         if (geminiApiKey) {
           console.log("Formatting transcription with Google Gemini");
