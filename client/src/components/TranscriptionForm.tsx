@@ -75,10 +75,10 @@ export default function TranscriptionForm({ onSubmit }: TranscriptionFormProps) 
           <Input
             type="text"
             id="tiktokUrl"
-            className={`h-14 text-base px-6 premium-input shadow-sm ${
-              urlError ? 'border-red-500 focus:ring-red-500/10' : ''
+            className={`h-16 text-base px-6 premium-input shadow-none border-none ${
+              urlError ? 'bg-red-50 text-red-900 placeholder:text-red-300' : 'bg-slate-100 text-slate-900'
             }`}
-            placeholder="Paste TikTok link here..."
+            placeholder="Paste TikTok link..."
             value={inputUrl}
             onChange={handleInputChange}
             required

@@ -101,13 +101,15 @@ function AppSidebar() {
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/account" component={Account} />
-      <Route path="/archive" component={Archive} />
-      <Route path="/groups" component={Groups} />
-      <Route component={NotFound} />
-    </Switch>
+    <div className="relative min-h-screen bg-slate-50/30 pb-20">
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/account" component={Account} />
+        <Route path="/archive" component={Archive} />
+        <Route path="/groups" component={Groups} />
+        <Route component={NotFound} />
+      </Switch>
+    </div>
   );
 }
 

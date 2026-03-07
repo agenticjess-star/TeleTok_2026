@@ -106,34 +106,33 @@ export default function Home() {
     <div className="min-h-screen pb-20">
       <MobileHeader />
       
-      <main className="mobile-safe py-12 space-y-12 page-enter">
+      <main className="mobile-safe py-8 pb-32 space-y-10 page-enter">
         {/* Hero Section */}
-        <section className="text-center space-y-4">
+        <section className="text-center space-y-3 px-4">
           <motion.h1 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: "easeOut" }}
-            className="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900"
+            className="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl"
           >
-            TikTok Transcriber
+            TikTok <span className="text-primary">Transcriber</span>
           </motion.h1>
           <motion.p 
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-            className="text-lg text-slate-500 max-w-2xl mx-auto"
+            className="text-base text-slate-500 max-w-md mx-auto leading-relaxed"
           >
-            Transform any TikTok video into structured, readable text in seconds.
-            Clean, fast, and intelligent.
+            The fastest way to turn TikTok videos into structured, readable content.
           </motion.p>
         </section>
 
         {/* Primary Action Card */}
         <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="premium-card p-1 overflow-hidden"
+          className="pwa-card mx-4"
         >
           <div className="p-8">
             <TranscriptionForm onSubmit={handleSubmit} />

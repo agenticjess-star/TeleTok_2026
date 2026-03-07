@@ -241,15 +241,15 @@ export default function ResultContainer({
         </div>
       </div>
 
-      <div className="premium-card overflow-hidden bg-white">
+      <div className="pwa-card bg-white mx-4">
         <Tabs 
           defaultValue="formatted" 
           value={!formattedText ? "original" : undefined}
           onValueChange={(value) => setActiveTab(value)}
           className="w-full"
         >
-          <div className="px-6 pt-6">
-            <TabsList className="w-full max-w-md bg-slate-100/50 p-1 rounded-xl">
+          <div className="px-6 pt-8">
+            <TabsList className="w-full bg-slate-100/80 p-1 rounded-[1.5rem]">
               <TabsTrigger 
                 value="formatted" 
                 disabled={!formattedText}

@@ -152,11 +152,11 @@ export default function TranscriptionHistory({ onSelectTranscription }: Transcri
   }
 
   return (
-    <div className="grid gap-4 p-6 sm:p-8">
+    <div className="grid gap-6 p-4 sm:p-6">
       {transcriptions.map((transcription: Transcription) => (
         <div 
           key={transcription.id} 
-          className="group relative flex flex-col gap-3 p-5 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-white hover:border-primary/20 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300"
+          className="group relative flex flex-col gap-4 p-8 rounded-[2.5rem] bg-white border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.02)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-500"
         >
           <div className="flex justify-between items-start">
             <div className="space-y-1">
