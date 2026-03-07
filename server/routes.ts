@@ -93,10 +93,10 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       console.log("Valid TikTok URL format detected:", url);
 
       // Get the AssemblyAI API key from environment variables
-      const assemblyApiKey = process.env.ASSEMBLYAI_API_KEY;
+      const assemblyApiKey = process.env.ASSEMBLYAI_API_KEY || process.env.ASSEMBLYAI_KEY;
       if (!assemblyApiKey) {
         console.log("Error: AssemblyAI API key is not configured. Please check environment variables.");
-        return res.status(500).json({ error: "AssemblyAI API key is not configured" });
+        return res.status(500).json({ error: "AssemblyAI API key is not configured. Please add ASSEMBLYAI_API_KEY to your secrets." });
       }
       console.log("AssemblyAI API key found");
 
@@ -144,7 +144,7 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       let contentTitle = "";
       try {
         // Get the Gemini API key from environment variables
-        const geminiApiKey = process.env.GEMINI_API_KEY;
+        const geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY;
         
         if (geminiApiKey) {
           console.log("Formatting transcription with Google Gemini");

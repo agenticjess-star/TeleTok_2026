@@ -44,3 +44,8 @@ task = "packager.installForAll"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[userenv]
+
+[userenv.shared]
+ASSEMBLYAI_KEY = "33e1846b57294acba3bef55a07ec2595"
