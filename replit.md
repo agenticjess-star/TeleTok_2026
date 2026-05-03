@@ -100,6 +100,28 @@ The transcription pipeline processes TikTok videos through multiple stages:
 5. **AI Formatting**: Content analysis and structured formatting
 6. **Storage**: Database persistence with metadata and search capabilities
 
+## Payment Processing (Stripe)
+
+Stripe integration is set up using direct API keys (not Replit's Stripe connector — the user dismissed it).
+
+**Required secrets:**
+- `STRIPE_SECRET_KEY` — Stripe secret key (`sk_test_...` or `sk_live_...`)
+- `STRIPE_PUBLISHABLE_KEY` — Stripe publishable key (`pk_test_...` or `pk_live_...`)
+- `STRIPE_WEBHOOK_SECRET` — Webhook signing secret (optional but recommended for production)
+
+**After adding keys:**
+1. Run `npx tsx scripts/seed-products.ts` to create the Pro Plan product in Stripe
+2. The Stripe schema is auto-migrated on server startup via `stripe-replit-sync`
+
+**Key files:**
+- `server/stripeClient.ts` — Stripe client using `STRIPE_SECRET_KEY`
+- `server/stripeService.ts` — Checkout, portal, product queries
+- `server/stripeRoutes.ts` — API routes: `/api/stripe/products`, `/api/stripe/checkout`, `/api/stripe/portal`
+- `server/webhookHandlers.ts` — Webhook processing
+- `scripts/seed-products.ts` — Creates Pro Plan product in Stripe
+- `client/src/hooks/use-checkout.ts` — Frontend checkout hook
+- `client/src/hooks/use-products.ts` — Frontend product/price fetching
+
 ## External Dependencies
 
 ### Core Services
