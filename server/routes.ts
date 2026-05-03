@@ -109,14 +109,20 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
         return res.status(400).json({ error: "URL is required" });
       }
 
+      // Extract TikTok URL from the input (user may paste full share text)
+      const urlExtractRegex = /https?:\/\/(?:www\.|vm\.|m\.)?tiktok\.com\/\S+/i;
+      const urlMatch = url.match(urlExtractRegex);
+      
       // Validate TikTok URL - accept a wide range of TikTok URL formats
       const tiktokRegex = /https?:\/\/(www\.|vm\.)?tiktok\.com\/(@?[\w.-]+\/?(video\/\d+)?|[\w]+\/|v\/[\w]+)/i;
-      if (!tiktokRegex.test(url)) {
+      if (!urlMatch || !tiktokRegex.test(urlMatch[0])) {
         console.log("Error: Invalid TikTok URL format:", url);
         return res.status(400).json({ error: "Invalid TikTok URL format. Please use the direct link from TikTok's share button." });
       }
       
-      console.log("Valid TikTok URL format detected:", url);
+      // Use just the extracted URL (strip surrounding share text)
+      const cleanedUrl = urlMatch[0].replace(/[.,!?\s]+$/, '');
+      console.log("Valid TikTok URL format detected:", cleanedUrl);
 
       // Get the AssemblyAI API key from environment variables
       const rawAssemblyKey = process.env.ASSEMBLYAI_API_KEY || process.env.ASSEMBLYAI_KEY || '';
@@ -129,8 +135,8 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       console.log("AssemblyAI API key found");
 
       // Download TikTok video and extract audio
-      console.log("Downloading TikTok video:", url);
-      const videoPath = await downloadTikTokVideo(url);
+      console.log("Downloading TikTok video:", cleanedUrl);
+      const videoPath = await downloadTikTokVideo(cleanedUrl);
       if (!videoPath) {
         console.log("Error: Failed to download TikTok video");
         return res.status(500).json({ error: "Failed to download TikTok video" });
@@ -228,7 +234,7 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       // Store transcription in database
       try {
         const savedTranscription = await storage.createTranscription({
-          tiktok_url: url,
+          tiktok_url: cleanedUrl,
           transcription_text: transcriptionText,
           formatted_text: formattedText || null,
           video_type: videoType || null,
@@ -245,7 +251,7 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       console.log("Sending successful transcription response");
       return res.status(200).json({ 
         text: transcriptionText, 
-        url,
+        url: cleanedUrl,
         formatted_text: formattedText || null,
         video_type: videoType || null,
         key_takeaway: keyTakeaway || null,

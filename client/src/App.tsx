@@ -7,6 +7,8 @@ import Home from "@/pages/Home";
 import Account from "@/pages/Account";
 import Archive from "@/pages/Archive";
 import Groups from "@/pages/Groups";
+import CheckoutSuccess from "@/pages/CheckoutSuccess";
+import CheckoutCancel from "@/pages/CheckoutCancel";
 import { AuthProvider } from "./contexts/AuthContext";
 import { useState, useEffect } from "react";
 import AuthModal from "./components/auth/AuthModal";
@@ -107,6 +109,8 @@ function Router() {
         <Route path="/account" component={Account} />
         <Route path="/archive" component={Archive} />
         <Route path="/groups" component={Groups} />
+        <Route path="/checkout/success" component={CheckoutSuccess} />
+        <Route path="/checkout/cancel" component={CheckoutCancel} />
         <Route component={NotFound} />
       </Switch>
     </div>
