@@ -104,6 +104,20 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       console.log("Transcription request received:", { body: req.body });
       const { url } = req.body;
 
+      // Resolve user-specific API keys if signed in
+      let userAssemblyKey: string | null = null;
+      let userGeminiKey: string | null = null;
+      let userId: string | null = null;
+      try {
+        const { data: sessionData } = await (await import("./supabase")).supabase.auth.getSession();
+        if (sessionData?.session?.user?.id) {
+          userId = sessionData.session.user.id;
+          const userProfile = await storage.getUserById(userId);
+          if (userProfile?.assemblyai_api_key) userAssemblyKey = userProfile.assemblyai_api_key;
+          if (userProfile?.google_ai_api_key) userGeminiKey = userProfile.google_ai_api_key;
+        }
+      } catch { /* non-fatal, fall back to system keys */ }
+
       if (!url) {
         console.log("Error: URL is required");
         return res.status(400).json({ error: "URL is required" });
@@ -124,8 +138,8 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       const cleanedUrl = urlMatch[0].replace(/[.,!?\s]+$/, '');
       console.log("Valid TikTok URL format detected:", cleanedUrl);
 
-      // Get the AssemblyAI API key from environment variables
-      const rawAssemblyKey = process.env.ASSEMBLYAI_API_KEY || process.env.ASSEMBLYAI_KEY || '';
+      // Get the AssemblyAI API key — user's own key takes priority over system key
+      const rawAssemblyKey = userAssemblyKey || process.env.ASSEMBLYAI_API_KEY || process.env.ASSEMBLYAI_KEY || '';
       const assemblyApiKey = rawAssemblyKey.includes('=') ? rawAssemblyKey.split('=').pop()?.trim().split(' ')[0] : rawAssemblyKey.trim();
       
       if (!assemblyApiKey) {
@@ -177,8 +191,8 @@ GRANT USAGE, SELECT ON SEQUENCE transcriptions_id_seq TO anon;
       let contentTags: string[] = [];
       let contentTitle = "";
       try {
-        // Get the Gemini API key from environment variables
-        const rawGeminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || '';
+        // Get the Gemini API key — user's own key takes priority over system key
+        const rawGeminiKey = userGeminiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_GEMINI_API_KEY || '';
         const geminiApiKey = rawGeminiKey.includes('=') ? rawGeminiKey.split('=').pop()?.trim().split(' ')[0] : rawGeminiKey.trim();
         
         if (geminiApiKey) {

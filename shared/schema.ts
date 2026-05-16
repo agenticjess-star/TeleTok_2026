@@ -9,6 +9,9 @@ export const users = pgTable("users", {
   is_onboarded: boolean("is_onboarded").notNull().default(false),
   is_premium: boolean("is_premium").notNull().default(false),
   first_transcription_completed: boolean("first_transcription_completed").notNull().default(false),
+  telegram_bot_token: text("telegram_bot_token"),
+  assemblyai_api_key: text("assemblyai_api_key"),
+  google_ai_api_key: text("google_ai_api_key"),
 });
 
 export const transcriptions = pgTable("transcriptions", {
@@ -22,6 +25,7 @@ export const transcriptions = pgTable("transcriptions", {
   content_title: text("content_title"),
   created_at: timestamp("created_at").notNull().defaultNow(),
   user_id: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+  source: text("source").default("web"), // 'web' | 'telegram'
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
@@ -30,6 +34,9 @@ export const insertUserSchema = createInsertSchema(users).pick({
   is_onboarded: true,
   is_premium: true,
   first_transcription_completed: true,
+  telegram_bot_token: true,
+  assemblyai_api_key: true,
+  google_ai_api_key: true,
 });
 
 export const insertTranscriptionSchema = createInsertSchema(transcriptions).pick({
@@ -41,6 +48,7 @@ export const insertTranscriptionSchema = createInsertSchema(transcriptions).pick
   content_tags: true,
   content_title: true,
   user_id: true,
+  source: true,
 });
 
 // Auth schemas
@@ -54,6 +62,12 @@ export const signInSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+export const userSettingsSchema = z.object({
+  telegram_bot_token: z.string().optional().nullable(),
+  assemblyai_api_key: z.string().optional().nullable(),
+  google_ai_api_key: z.string().optional().nullable(),
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -62,3 +76,4 @@ export type Transcription = typeof transcriptions.$inferSelect;
 
 export type SignUpFormValues = z.infer<typeof signUpSchema>;
 export type SignInFormValues = z.infer<typeof signInSchema>;
+export type UserSettings = z.infer<typeof userSettingsSchema>;

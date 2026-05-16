@@ -180,6 +180,55 @@ router.post("/complete-onboarding", async (req: Request, res: Response) => {
   }
 });
 
+// Get user settings
+router.get("/settings", async (req: Request, res: Response) => {
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData.session) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    const userProfile = await storage.getUserById(sessionData.session.user.id);
+    if (!userProfile) return res.status(404).json({ error: "User profile not found" });
+
+    return res.status(200).json({
+      settings: {
+        telegram_bot_token: userProfile.telegram_bot_token ? "••••" + userProfile.telegram_bot_token.slice(-6) : null,
+        telegram_bot_configured: !!userProfile.telegram_bot_token,
+        assemblyai_api_key: userProfile.assemblyai_api_key ? "••••" + userProfile.assemblyai_api_key.slice(-4) : null,
+        assemblyai_configured: !!userProfile.assemblyai_api_key,
+        google_ai_api_key: userProfile.google_ai_api_key ? "••••" + userProfile.google_ai_api_key.slice(-4) : null,
+        google_ai_configured: !!userProfile.google_ai_api_key,
+      }
+    });
+  } catch (error) {
+    console.error("Error fetching settings:", error);
+    return res.status(500).json({ error: "Failed to fetch settings" });
+  }
+});
+
+// Update user settings
+router.put("/settings", async (req: Request, res: Response) => {
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !sessionData.session) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+
+    const { telegram_bot_token, assemblyai_api_key, google_ai_api_key } = req.body;
+    const updates: Record<string, any> = {};
+
+    if (telegram_bot_token !== undefined) updates.telegram_bot_token = telegram_bot_token || null;
+    if (assemblyai_api_key !== undefined) updates.assemblyai_api_key = assemblyai_api_key || null;
+    if (google_ai_api_key !== undefined) updates.google_ai_api_key = google_ai_api_key || null;
+
+    await storage.updateUser(sessionData.session.user.id, updates);
+    return res.status(200).json({ message: "Settings updated" });
+  } catch (error) {
+    console.error("Error updating settings:", error);
+    return res.status(500).json({ error: "Failed to update settings" });
+  }
+});
+
 // Update first transcription status
 router.post("/first-transcription", async (req: Request, res: Response) => {
   try {

@@ -4,6 +4,7 @@ import { setupVite, serveStatic, log } from "./vite";
 import { setupSupabaseTables } from "./setup-supabase";
 import { WebhookHandlers } from "./webhookHandlers";
 import stripeRoutes from "./stripeRoutes";
+import telegramRoutes from "./telegram-routes";
 import { runMigrations } from "stripe-replit-sync";
 import { getStripeSync } from "./stripeClient";
 
@@ -64,6 +65,9 @@ app.use((req, res, next) => {
 
 // Register Stripe API routes
 app.use(stripeRoutes);
+
+// Register Telegram bot routes
+app.use("/api/telegram", telegramRoutes);
 
 async function initStripe() {
   const databaseUrl = process.env.DATABASE_URL;
